@@ -57,6 +57,12 @@ export async function feedRoutes(
     async (req) => feedService.getFeed(req.user!.id, req.query.before, req.query.limit)
   );
 
+  fastify.get<{ Querystring: { before?: string; limit?: number } }>(
+    "/feed/discover",
+    { preHandler: guard, schema: { querystring: pageQuery } },
+    async (req) => feedService.getDiscover(req.user!.id, req.query.before, req.query.limit)
+  );
+
   // Publicar (texto).
   fastify.post<{ Body: { body: string } }>(
     "/posts",

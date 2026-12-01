@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { api, API_BASE } from "../lib/api.ts";
+import { api, mediaUrl } from "../lib/api.ts";
 import { getSocket } from "../lib/socket.ts";
 import { type Message, type HistoryPage, REACTION_EMOJIS } from "../lib/chat.ts";
 import { useAuth } from "../auth/AuthContext.tsx";
-import { Alert } from "../components/ui.tsx";
+import { ArrowLeft } from "lucide-react";
+import { Alert, Avatar } from "../components/ui.tsx";
 
 export function ChatView({
   conversationId,
@@ -186,14 +187,15 @@ export function ChatView({
 
   return (
     <div className="flex flex-col h-full">
-      <header className="flex items-center gap-3 px-5 py-3 border-b border-[var(--color-border)] bg-[var(--color-surface)]">
+      <header className="flex items-center gap-3 px-5 h-16 shrink-0 border-b border-[var(--color-border)] bg-[var(--color-surface)]">
         {onBack && (
-          <button onClick={onBack} className="text-[var(--color-muted)] hover:text-[var(--color-text)] text-lg">←</button>
+          <button onClick={onBack} aria-label="Volver" className="lg:hidden p-1.5 -ml-1.5 rounded-lg text-[var(--color-muted)] hover:text-[var(--color-text)]"><ArrowLeft size={20} /></button>
         )}
-        <div className="w-9 h-9 rounded-full bg-[var(--color-surface-2)] flex items-center justify-center text-[var(--color-pink)] font-bold">
-          {title.charAt(0).toUpperCase()}
+        <Avatar name={title} size="sm" />
+        <div className="min-w-0">
+          <h1 className="font-semibold truncate">{title}</h1>
+          <p className="text-xs text-[var(--color-muted)]">{isForum ? "Chat en vivo del foro" : "Mensajes en tiempo real"}</p>
         </div>
-        <h1 className="text-lg font-bold text-[var(--color-text)]">{title}</h1>
       </header>
 
       {error && <div className="px-5 pt-3"><Alert kind="error">{error}</Alert></div>}
@@ -215,7 +217,7 @@ export function ChatView({
                 <div
                   className={`max-w-md px-3 py-2 rounded-2xl text-sm ${
                     mine
-                      ? "bg-[var(--color-pink)] text-[var(--color-bg)] rounded-br-sm"
+                      ? "bg-[var(--color-accent)] text-[var(--color-bg)] rounded-br-sm"
                       : "bg-[var(--color-surface-2)] text-[var(--color-text)] rounded-bl-sm"
                   } ${m.optimistic ? "opacity-60" : ""}`}
                 >
@@ -224,7 +226,7 @@ export function ChatView({
                   )}
                   {m.attachment_url && (
                     <img
-                      src={`${API_BASE}${m.attachment_url}`}
+                      src={mediaUrl(m.attachment_url)}
                       alt="adjunto"
                       className="rounded-lg max-w-full max-h-64 mb-1 object-cover"
                     />
@@ -243,7 +245,7 @@ export function ChatView({
                       onClick={() => toggleReaction(m.id, r.emoji)}
                       className={`text-xs px-1.5 py-0.5 rounded-full border ${
                         r.mine
-                          ? "border-[var(--color-pink)] bg-[var(--color-surface-2)]"
+                          ? "border-[var(--color-accent)] bg-[var(--color-surface-2)]"
                           : "border-[var(--color-border)] bg-[var(--color-surface)]"
                       } text-[var(--color-text)]`}
                     >
@@ -262,19 +264,19 @@ export function ChatView({
         <button
           type="button"
           onClick={() => fileRef.current?.click()}
-          className="text-xl text-[var(--color-muted)] hover:text-[var(--color-pink)]"
+          className="text-xl text-[var(--color-muted)] hover:text-[var(--color-accent)]"
           title="Adjuntar imagen"
         >
           📎
         </button>
         <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={uploadAttachment} />
         <input
-          className="flex-1 px-4 py-2 rounded-full bg-[var(--color-surface-2)] text-[var(--color-text)] outline-none focus:ring-2 focus:ring-[var(--color-pink)]"
+          className="flex-1 px-4 py-2 rounded-full bg-[var(--color-surface-2)] text-[var(--color-text)] outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
           value={body}
           onChange={(e) => { setBody(e.target.value); notifyTyping(); }}
           placeholder="Escribe un mensaje…"
         />
-        <button type="submit" className="px-5 py-2 rounded-full font-semibold bg-[var(--color-pink)] text-[var(--color-bg)] hover:bg-[var(--color-magenta)] transition-colors">
+        <button type="submit" className="px-5 py-2 rounded-full font-semibold bg-[var(--color-accent)] text-[var(--color-bg)] hover:bg-[var(--color-accent-strong)] transition-colors">
           Enviar
         </button>
       </form>
@@ -296,7 +298,7 @@ function ReactButton({
       <button
         type="button"
         onClick={onToggleOpen}
-        className="opacity-0 group-hover:opacity-100 text-[var(--color-muted)] hover:text-[var(--color-pink)] text-sm transition-opacity"
+        className="opacity-0 group-hover:opacity-100 text-[var(--color-muted)] hover:text-[var(--color-accent)] text-sm transition-opacity"
         title="Reaccionar"
       >
         ☺

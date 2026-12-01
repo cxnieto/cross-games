@@ -1,3 +1,4 @@
+import { AUTH_LIMIT } from "../../lib/limits.ts";
 import type { FastifyInstance } from "fastify";
 import type { PasswordService } from "./password.service.ts";
 
@@ -31,7 +32,7 @@ export async function passwordRoutes(
 
   fastify.post<{ Body: { email: string } }>(
     "/auth/forgot-password",
-    { schema: forgotSchema },
+    { schema: forgotSchema, config: { rateLimit: AUTH_LIMIT } },
     async (req) => {
       await passwordService.forgotPassword(req.body.email);
       return { sent: true };
@@ -40,7 +41,7 @@ export async function passwordRoutes(
 
   fastify.post<{ Body: { email: string; code: string; newPassword: string } }>(
     "/auth/reset-password",
-    { schema: resetSchema },
+    { schema: resetSchema, config: { rateLimit: AUTH_LIMIT } },
     async (req) => passwordService.resetPassword(req.body)
   );
 }

@@ -26,6 +26,8 @@ const createSchema = {
       languageCode: { type: "string", minLength: 2, maxLength: 2 },
       continent: { type: "string", minLength: 2, maxLength: 2 },
       countryCode: { type: ["string", "null"], minLength: 2, maxLength: 2 },
+      description: { type: "string", maxLength: 300 },
+      game: { type: ["string", "null"], maxLength: 60 },
     },
   },
 } as const;
@@ -75,7 +77,7 @@ export async function forumsRoutes(
 
   // Crear foro: requiere sesión verificada.
   fastify.post<{
-    Body: { name: string; languageCode: string; continent: string; countryCode?: string | null };
+    Body: { name: string; languageCode: string; continent: string; countryCode?: string | null; description?: string; game?: string | null };
   }>("/forums", { preHandler: guard, schema: createSchema }, async (req, reply) => {
     const forum = await forumsService.createForum(req.body);
     return reply.code(201).send(forum);

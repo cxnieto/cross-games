@@ -1,4 +1,4 @@
-import type { PGlite } from "@electric-sql/pglite";
+import type { Db } from "../../db/types.ts";
 
 export interface ProfileRow {
   id: string;
@@ -10,7 +10,7 @@ export interface ProfileRow {
   country_code: string | null;
 }
 
-export function createProfileRepo(db: PGlite) {
+export function createProfileRepo(db: Db) {
   return {
     async findProfileByNickname(nickname: string): Promise<ProfileRow | null> {
       const r = await db.query<ProfileRow>(

@@ -38,8 +38,8 @@ export function ResetPassword({
 
   return (
     <Card>
-      <h1 className="text-2xl font-bold mb-2 text-[var(--color-pink)]">Nueva contraseña</h1>
-      <p className="mb-6 text-sm text-[var(--color-comment)]">Enviamos un código a {email}.</p>
+      <h1 className="text-2xl font-bold mb-2 text-[var(--color-accent)]">Nueva contraseña</h1>
+      <p className="mb-6 text-sm text-[var(--color-muted)]">Enviamos un código a {email}.</p>
       {error && <Alert kind="error">{error}</Alert>}
       <form onSubmit={submit}>
         <Field

@@ -6,7 +6,8 @@ let socket: Socket | null = null;
 // Socket compartido, autenticado vía cookie de sesión (withCredentials).
 export function getSocket(): Socket {
   if (!socket) {
-    socket = io(API_BASE, { withCredentials: true, autoConnect: true });
+    const opts = { withCredentials: true, autoConnect: true };
+    socket = /^https?:/.test(API_BASE) ? io(API_BASE, opts) : io(opts);
   }
   return socket;
 }

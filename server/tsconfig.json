@@ -8,9 +8,14 @@
     "skipLibCheck": true,
     "resolveJsonModule": true,
     "verbatimModuleSyntax": false,
-    "types": ["node"],
-    "outDir": "dist",
-    "rootDir": "src"
+    "types": [
+      "node"
+    ],
+    "rootDir": "src",
+    "allowImportingTsExtensions": true,
+    "noEmit": true
   },
-  "include": ["src"]
+  "include": [
+    "src"
+  ]
 }

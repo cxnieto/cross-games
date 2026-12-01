@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { once } from "node:events";
+const once = (s: { once(e: string, cb: (...a: any[]) => void): unknown }, e: string) =>
+  new Promise<any[]>((resolve) => s.once(e, (...a) => resolve(a)));
 import type { AddressInfo } from "node:net";
 import { PGlite } from "@electric-sql/pglite";
 import { io as ioc, type Socket } from "socket.io-client";
@@ -15,6 +16,7 @@ import type { FastifyInstance } from "fastify";
 async function makeUser(app: FastifyInstance, repo: ReturnType<typeof createAuthRepo>, service: ReturnType<typeof createAuthService>, nickname: string) {
   const email = `${nickname}@x.io`;
   await service.register({ nickname, email, password: "S3cret!1", birthYear: 1990 });
+  await repo.markVerified((await repo.findUserByEmail(email))!.id);
   const login = await app.inject({ method: "POST", url: "/auth/login", payload: { identifier: nickname, password: "S3cret!1" } });
   return `sid=${login.cookies.find((c) => c.name === "sid")!.value}`;
 }

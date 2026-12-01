@@ -1,4 +1,4 @@
-import type { PGlite } from "@electric-sql/pglite";
+import type { Db } from "../../db/types.ts";
 
 export interface SessionUser {
   id: string;
@@ -9,7 +9,7 @@ export interface SessionUser {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export function createSessionRepo(db: PGlite) {
+export function createSessionRepo(db: Db) {
   return {
     async createSession(userId: string, expiresAt: Date): Promise<string> {
       const r = await db.query<{ id: string }>(

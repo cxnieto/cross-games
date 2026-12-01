@@ -10,7 +10,7 @@ const listSchema = {
   querystring: {
     type: "object",
     additionalProperties: false,
-    properties: { sort: { type: "string", enum: sortEnum } },
+    properties: { sort: { type: "string", enum: sortEnum }, offset: { type: "integer", minimum: 0, maximum: 5000 } },
   },
 } as const;
 
@@ -64,10 +64,16 @@ export async function threadsRoutes(
   const optional = makeOptionalSession(sessionService);
 
   // Listado de hilos de un foro (público, personaliza voto si hay sesión).
-  fastify.get<{ Params: { id: string }; Querystring: { sort?: (typeof sortEnum)[number] } }>(
+  fastify.get<{ Params: { id: string }; Querystring: { sort?: (typeof sortEnum)[number]; offset?: number } }>(
     "/forums/:id/threads",
     { preHandler: optional, schema: listSchema },
-    async (req) => threadsService.listThreads(req.params.id, req.query.sort, req.user?.id ?? null)
+    async (req) => threadsService.listThreads(req.params.id, req.query.sort, req.user?.id ?? null, req.query.offset ?? 0)
+  );
+
+  fastify.get<{ Querystring: { sort?: (typeof sortEnum)[number]; offset?: number } }>(
+    "/threads",
+    { preHandler: optional, schema: { querystring: listSchema.querystring } },
+    async (req) => threadsService.listAllThreads(req.query.sort, req.user?.id ?? null, req.query.offset ?? 0)
   );
 
   // Crear hilo (requiere sesión).

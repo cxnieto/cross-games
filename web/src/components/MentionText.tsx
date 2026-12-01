@@ -10,7 +10,7 @@ export function MentionText({ text }: { text: string }) {
     <span className="whitespace-pre-wrap">
       {parts.map((part, i) =>
         IS_MENTION.test(part) ? (
-          <span key={i} className="text-[var(--color-pink)] font-semibold">
+          <span key={i} className="text-[var(--color-accent)] font-semibold">
             {part}
           </span>
         ) : (

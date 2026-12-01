@@ -1,14 +1,17 @@
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import Fastify, { type FastifyInstance } from "fastify";
 import cors from "@fastify/cors";
 import cookie from "@fastify/cookie";
 import multipart from "@fastify/multipart";
 import fastifyStatic from "@fastify/static";
+import helmet from "@fastify/helmet";
+import rateLimit from "@fastify/rate-limit";
+import { existsSync } from "node:fs";
 import { Server as IOServer } from "socket.io";
-import type { PGlite } from "@electric-sql/pglite";
+import type { Db } from "./db/types.ts";
 import { env } from "./config/env.ts";
 import { AppError } from "./lib/errors.ts";
-import { createDiskStorage } from "./lib/storage.ts";
+import { createDiskStorage, createR2Storage } from "./lib/storage.ts";
 import { createPresence } from "./lib/presence.ts";
 import { createProfileRepo } from "./modules/profile/repo.ts";
 import { createProfileService } from "./modules/profile/service.ts";
@@ -68,8 +71,20 @@ declare module "socket.io" {
   }
 }
 
-export async function buildApp(opts: { db: PGlite }): Promise<FastifyInstance> {
-  const app = Fastify({ logger: false });
+export async function buildApp(opts: { db: Db }): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger: env.NODE_ENV === "test" ? false : { level: env.NODE_ENV === "production" ? "info" : "warn" },
+    trustProxy: true,
+  });
+
+  await app.register(helmet, {
+    contentSecurityPolicy: false,
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+  });
+  await app.register(rateLimit, {
+    max: env.NODE_ENV === "test" ? 10_000 : 300,
+    timeWindow: "1 minute",
+  });
 
   // En dev aceptamos cualquier localhost/127.0.0.1 (Vite puede usar otro puerto si 5173
   // está ocupado). En producción, solo el origen configurado.
@@ -95,7 +110,15 @@ export async function buildApp(opts: { db: PGlite }): Promise<FastifyInstance> {
   const uploadsDir = join(process.cwd(), "uploads");
   await app.register(fastifyStatic, { root: uploadsDir, prefix: "/uploads/" });
 
-  const storage = createDiskStorage({ dir: uploadsDir, publicPath: "/uploads" });
+  const storage = env.R2_BUCKET
+    ? createR2Storage({
+        accountId: env.R2_ACCOUNT_ID,
+        accessKeyId: env.R2_ACCESS_KEY_ID,
+        secretAccessKey: env.R2_SECRET_ACCESS_KEY,
+        bucket: env.R2_BUCKET,
+        publicUrl: env.R2_PUBLIC_URL,
+      })
+    : createDiskStorage({ dir: uploadsDir, publicPath: "/uploads" });
 
   const authRepo = createAuthRepo(opts.db);
   const sessionRepo = createSessionRepo(opts.db);
@@ -184,6 +207,16 @@ export async function buildApp(opts: { db: PGlite }): Promise<FastifyInstance> {
 
   io.on("connection", (socket) => {
     const user = socket.data.user;
+    let tokens = 20;
+    let refilledAt = Date.now();
+    const allow = (): boolean => {
+      const now = Date.now();
+      tokens = Math.min(20, tokens + (now - refilledAt) / 250);
+      refilledAt = now;
+      if (tokens < 1) return false;
+      tokens -= 1;
+      return true;
+    };
     // Usuario autenticado: room privada para notificaciones dirigidas.
     if (user) {
       socket.join(`user:${user.id}`);
@@ -214,6 +247,10 @@ export async function buildApp(opts: { db: PGlite }): Promise<FastifyInstance> {
     });
 
     socket.on("message:send", async (payload: { conversationId?: string; body?: string }, ack?: (res: unknown) => void) => {
+      if (!allow()) {
+        ack?.({ ok: false, code: "rate_limited" });
+        return;
+      }
       if (!user) {
         ack?.({ ok: false, code: "unauthenticated" });
         return;
@@ -231,6 +268,10 @@ export async function buildApp(opts: { db: PGlite }): Promise<FastifyInstance> {
     });
 
     socket.on("reaction:toggle", async (payload: { messageId?: string; emoji?: string }, ack?: (res: unknown) => void) => {
+      if (!allow()) {
+        ack?.({ ok: false, code: "rate_limited" });
+        return;
+      }
       if (!user) {
         ack?.({ ok: false, code: "unauthenticated" });
         return;
@@ -267,43 +308,61 @@ export async function buildApp(opts: { db: PGlite }): Promise<FastifyInstance> {
     await io.close();
   });
 
-  app.setErrorHandler((error, _req, reply) => {
+  app.setErrorHandler((error: Error & { validation?: unknown; statusCode?: number }, req, reply) => {
     if (error instanceof AppError) {
       return reply.code(error.statusCode).send({ code: error.code, message: error.message });
+    }
+    if (error.statusCode === 429) {
+      return reply.code(429).send({ code: "rate_limited", message: "rate_limited" });
     }
     if (error.validation) {
       return reply.code(400).send({ code: "invalid_request", message: error.message });
     }
+    req.log.error(error);
     return reply.code(500).send({ code: "internal_error", message: "internal_error" });
   });
 
-  app.get("/health", async () => ({ status: "ok" }));
+  const apiPrefix = env.WEB_DIST ? "/api" : "";
+  await app.register(async (api) => {
+    api.get("/health", async () => ({ status: "ok" }));
 
-  await app.register(authRoutes, { service: authService });
-  await app.register(sessionRoutes, { sessionService });
-  await app.register(passwordRoutes, { passwordService });
-  await app.register(profileRoutes, { profileService, sessionService });
-  await app.register(friendsRoutes, { friendsService, sessionService });
-  await app.register(chatRoutes, {
-    chatService,
-    sessionService,
-    storage,
-    deliverMessage: (msg) => emitToConversation(msg.conversation_id, "message:new", msg),
-  });
-  await app.register(groupsRoutes, { groupsService, sessionService });
-  await app.register(forumsRoutes, { forumsService, chatService, sessionService });
-  await app.register(threadsRoutes, { threadsService, sessionService });
-  await app.register(searchRoutes, { searchRepo });
-  await app.register(feedRoutes, { feedService, sessionService, storage });
-  await app.register(notificationsRoutes, { notificationsService, sessionService });
-  await app.register(moderationRoutes, { moderationService, sessionService });
-  await app.register(storiesRoutes, { storiesService, sessionService, storage });
-  await app.register(integrationsRoutes, {
-    integrationsService,
-    sessionService,
-    apiOrigin: env.API_ORIGIN,
-    webOrigin: env.WEB_ORIGIN,
-  });
+    await api.register(authRoutes, { service: authService });
+    await api.register(sessionRoutes, { sessionService });
+    await api.register(passwordRoutes, { passwordService });
+    await api.register(profileRoutes, { profileService, sessionService });
+    await api.register(friendsRoutes, { friendsService, sessionService });
+    await api.register(chatRoutes, {
+      chatService,
+      sessionService,
+      storage,
+      deliverMessage: (msg) => emitToConversation(msg.conversation_id, "message:new", msg),
+    });
+    await api.register(groupsRoutes, { groupsService, sessionService });
+    await api.register(forumsRoutes, { forumsService, chatService, sessionService });
+    await api.register(threadsRoutes, { threadsService, sessionService });
+    await api.register(searchRoutes, { searchRepo, sessionService, onlineCount: () => presence.count() });
+    await api.register(feedRoutes, { feedService, sessionService, storage });
+    await api.register(notificationsRoutes, { notificationsService, sessionService });
+    await api.register(moderationRoutes, { moderationService, sessionService });
+    await api.register(storiesRoutes, { storiesService, sessionService, storage });
+    await api.register(integrationsRoutes, {
+      integrationsService,
+      sessionService,
+      apiOrigin: env.API_ORIGIN,
+      webOrigin: env.WEB_ORIGIN,
+    });
+  }, { prefix: apiPrefix });
+
+  const webDist = env.WEB_DIST ? resolve(env.WEB_DIST) : "";
+  if (webDist && existsSync(webDist)) {
+    await app.register(fastifyStatic, { root: webDist, prefix: "/", decorateReply: false, wildcard: false });
+    app.setNotFoundHandler((req, reply) => {
+      if (req.method === "GET" && !req.url.startsWith("/api") && !req.url.startsWith("/uploads")) {
+        return reply.sendFile("index.html", webDist);
+      }
+      return reply.code(404).send({ code: "not_found", message: "not_found" });
+    });
+  }
 
   return app;
 }

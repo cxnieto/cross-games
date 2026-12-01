@@ -1,4 +1,4 @@
-import type { PGlite } from "@electric-sql/pglite";
+import type { Db } from "../../db/types.ts";
 
 export type ThreadSort = "hot" | "new" | "top";
 
@@ -9,6 +9,8 @@ export interface ThreadRow {
   forum_id: string;
   author_id: string;
   author_nickname: string;
+  author_avatar?: string | null;
+  forum_name?: string;
   title: string;
   body: string;
   attachment_url: string | null;
@@ -33,11 +35,11 @@ export interface CommentRow {
 // Orden de la lista de hilos. "hot" decae con el tiempo, "top" por score, "new" por fecha.
 const ORDER_BY: Record<ThreadSort, string> = {
   new: "t.created_at DESC",
-  top: "COALESCE(v.score, 0) DESC, t.created_at DESC",
-  hot: "COALESCE(v.score, 0) / power(extract(epoch FROM (now() - t.created_at)) / 3600 + 2, 1.5) DESC, t.created_at DESC",
+  top: "t.score DESC, t.created_at DESC",
+  hot: "(t.score + t.comment_count * 0.5) / power(extract(epoch FROM (now() - t.created_at)) / 3600 + 2, 1.5) DESC, t.created_at DESC",
 };
 
-export function createThreadsRepo(db: PGlite) {
+export function createThreadsRepo(db: Db) {
   return {
     async createThread(input: {
       forumId: string;
@@ -54,41 +56,43 @@ export function createThreadsRepo(db: PGlite) {
       return r.rows[0]!.id;
     },
 
-    async listThreads(forumId: string, sort: ThreadSort, viewerId: string | null): Promise<ThreadRow[]> {
+    async listThreads(
+      forumId: string | null,
+      sort: ThreadSort,
+      viewerId: string | null,
+      limit = 50,
+      offset = 0
+    ): Promise<ThreadRow[]> {
       const r = await db.query<ThreadRow>(
-        `SELECT t.id, t.forum_id, t.author_id, u.nickname AS author_nickname,
-                t.title, t.body, t.attachment_url, t.created_at,
-                COALESCE(v.score, 0)::int AS score,
-                COALESCE(c.comment_count, 0)::int AS comment_count,
-                COALESCE(mv.value, 0)::int AS my_vote
-         FROM forum_threads t
-         JOIN users u ON u.id = t.author_id
-         LEFT JOIN (SELECT thread_id, SUM(value) AS score FROM thread_votes GROUP BY thread_id) v
-           ON v.thread_id = t.id
-         LEFT JOIN (SELECT thread_id, COUNT(*) AS comment_count FROM thread_comments GROUP BY thread_id) c
-           ON c.thread_id = t.id
-         LEFT JOIN thread_votes mv ON mv.thread_id = t.id AND mv.user_id = $2
-         WHERE t.forum_id = $1
+        `SELECT * FROM (
+           SELECT t.id, t.forum_id, f.name AS forum_name, t.author_id, u.nickname AS author_nickname,
+                  u.avatar_url AS author_avatar, t.title, t.body, t.attachment_url, t.created_at,
+                  COALESCE((SELECT SUM(value) FROM thread_votes tv WHERE tv.thread_id = t.id), 0)::int AS score,
+                  (SELECT COUNT(*) FROM thread_comments tc WHERE tc.thread_id = t.id)::int AS comment_count,
+                  COALESCE(mv.value, 0)::int AS my_vote
+           FROM forum_threads t
+           JOIN users u ON u.id = t.author_id
+           JOIN forums f ON f.id = t.forum_id
+           LEFT JOIN thread_votes mv ON mv.thread_id = t.id AND mv.user_id = $2
+           WHERE ($1::uuid IS NULL OR t.forum_id = $1)
+         ) t
          ORDER BY ${ORDER_BY[sort]}
-         LIMIT 100`,
-        [forumId, viewerId ?? ANON_ID]
+         LIMIT $3 OFFSET $4`,
+        [forumId, viewerId ?? ANON_ID, limit, offset]
       );
       return r.rows.map(normalizeThread);
     },
 
     async getThread(threadId: string, viewerId: string | null): Promise<ThreadRow | null> {
       const r = await db.query<ThreadRow>(
-        `SELECT t.id, t.forum_id, t.author_id, u.nickname AS author_nickname,
-                t.title, t.body, t.attachment_url, t.created_at,
-                COALESCE(v.score, 0)::int AS score,
-                COALESCE(c.comment_count, 0)::int AS comment_count,
+        `SELECT t.id, t.forum_id, f.name AS forum_name, t.author_id, u.nickname AS author_nickname,
+                u.avatar_url AS author_avatar, t.title, t.body, t.attachment_url, t.created_at,
+                COALESCE((SELECT SUM(value) FROM thread_votes tv WHERE tv.thread_id = t.id), 0)::int AS score,
+                (SELECT COUNT(*) FROM thread_comments tc WHERE tc.thread_id = t.id)::int AS comment_count,
                 COALESCE(mv.value, 0)::int AS my_vote
          FROM forum_threads t
          JOIN users u ON u.id = t.author_id
-         LEFT JOIN (SELECT thread_id, SUM(value) AS score FROM thread_votes GROUP BY thread_id) v
-           ON v.thread_id = t.id
-         LEFT JOIN (SELECT thread_id, COUNT(*) AS comment_count FROM thread_comments GROUP BY thread_id) c
-           ON c.thread_id = t.id
+         JOIN forums f ON f.id = t.forum_id
          LEFT JOIN thread_votes mv ON mv.thread_id = t.id AND mv.user_id = $2
          WHERE t.id = $1`,
         [threadId, viewerId ?? ANON_ID]
@@ -105,12 +109,10 @@ export function createThreadsRepo(db: PGlite) {
       const r = await db.query<CommentRow>(
         `SELECT c.id, c.thread_id, c.parent_id, c.author_id, u.nickname AS author_nickname,
                 c.body, c.created_at,
-                COALESCE(v.score, 0)::int AS score,
+                COALESCE((SELECT SUM(value) FROM comment_votes cv WHERE cv.comment_id = c.id), 0)::int AS score,
                 COALESCE(mv.value, 0)::int AS my_vote
          FROM thread_comments c
          JOIN users u ON u.id = c.author_id
-         LEFT JOIN (SELECT comment_id, SUM(value) AS score FROM comment_votes GROUP BY comment_id) v
-           ON v.comment_id = c.id
          LEFT JOIN comment_votes mv ON mv.comment_id = c.id AND mv.user_id = $2
          WHERE c.thread_id = $1
          ORDER BY c.created_at ASC`,

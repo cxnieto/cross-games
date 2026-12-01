@@ -26,6 +26,10 @@ export function createPresence() {
       return (connections.get(userId) ?? 0) > 0;
     },
 
+    count(): number {
+      return connections.size;
+    },
+
     onlineAmong(userIds: string[]): string[] {
       return userIds.filter((id) => this.isOnline(id));
     },

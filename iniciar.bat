@@ -22,6 +22,12 @@ REM Crea los .env la primera vez (si faltan)
 if not exist "server\.env" copy "server\.env.example" "server\.env" >nul
 if not exist "web\.env" copy "web\.env.example" "web\.env" >nul
 
+REM Llena la base local con datos demo la primera vez
+if not exist "server\.pgdata" (
+  echo Cargando datos demo ^(miles de cuentas, foros y publicaciones^)...
+  pushd server && call npm run seed && popd
+)
+
 echo Abriendo dos ventanas (backend y frontend)...
 start "Cross-Games Servidor" cmd /k "cd server && npm run dev"
 start "Cross-Games Web" cmd /k "cd web && npm run dev"

@@ -1,121 +1,92 @@
 # Cross-Games
 
 ![Node](https://img.shields.io/badge/Node-24-339933?logo=node.js&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)
 ![Fastify](https://img.shields.io/badge/Fastify-5-000000?logo=fastify&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![Tailwind](https://img.shields.io/badge/Tailwind-v4-06B6D4?logo=tailwindcss&logoColor=white)
-![Socket.IO](https://img.shields.io/badge/Realtime-Socket.IO-010101?logo=socket.io&logoColor=white)
-![License](https://img.shields.io/badge/License-MIT-green)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
+![CI](https://github.com/cxnieto/cross-games/actions/workflows/ci.yml/badge.svg)
 
-**Red social y de chat en tiempo real para gamers.** DMs, grupos, foros estilo Reddit,
-feed/muro social, stories efímeras, presencia en vivo, moderación e integración con
-Steam — todo sobre un backend tipado en capas y un frontend React con tema Dracula.
-Construido módulo a módulo (M1–M13 + extras), con tests y SQL crudo parametrizado sin ORM.
+**Red social y de chat en tiempo real para gamers (18+).** DMs, grupos, foros estilo Reddit por juego, idioma y país,
+feed social, stories, presencia en vivo, "jugando ahora" con Steam y moderación. Tema Dracula con acento rojo.
 
 > Proyecto personal de **Christian Xavier Nieto** ([@cxnieto](https://github.com/cxnieto)).
 
+<p align="center"><img src="img/landing.jpg" alt="Landing de Cross-Games" width="800"></p>
 <p align="center">
-  <img src="img/crossgame-img.jpg" alt="Cross-Games — vista Inicio (feed + stories)" width="800">
-  <br><em>Vista Inicio: feed con stories y composer, tema Dracula con acento neón.</em>
+  <img src="img/feed.jpg" alt="Feed con stories y panel de exploración" width="49%">
+  <img src="img/forums.jpg" alt="Foros con hilos populares" width="49%">
 </p>
+
+## Demo local en 1 minuto
+
+**Windows:** doble clic en `iniciar.bat`. Instala dependencias, carga los datos demo la primera vez y abre
+http://localhost:5173. En el login pulsa **"Probar con la cuenta demo"** (`demo` / `demo12345`).
+
+Manual:
+
+```powershell
+cd server; Copy-Item .env.example .env; npm install; npm run seed; npm run dev   # :3000
+cd web;    Copy-Item .env.example .env; npm install; npm run dev                 # :5173
+```
+
+El seed genera 2,500 cuentas, 40 foros, 3,500 hilos, 8,000 publicaciones y unos 30,000 comentarios.
+Todas las cuentas demo se marcan con `users.is_demo` y se borran con `npm run seed -- --force`.
+
+## Funcionalidades
+
+- **Auth:** registro con verificación por email (código de 7 dígitos, HMAC, 15 min, 5 intentos, reenvío cada 60 s),
+  login por nickname o email, sesión en cookie httpOnly firmada, reset de contraseña.
+- **Foros:** comunidades con descripción, juego, idioma, continente y país; hilos con votos y orden
+  `hot`/`new`/`top`; comentarios anidados; chat en vivo por foro; listado global de hilos populares.
+- **Social:** feed "Para ti" y "Amigos" con scroll infinito, likes, comentarios, menciones `@nick`, stories de 24 h,
+  amigos, notificaciones en vivo y panel de exploración (foros en tendencia, jugando ahora, jugadores sugeridos).
+- **Chat:** DMs y grupos privados (máx. 20) con reacciones, imágenes, "escribiendo…" y no leídos.
+- **Steam:** vinculación OpenID y "jugando ahora".
+- **Moderación:** bloquear y reportar.
 
 ## Stack
 
-- **Backend:** Node 24, TypeScript, Fastify 5, PGlite (Postgres 16 embebido), argon2id, Zod, Resend, Socket.IO.
-- **Frontend:** React 19, Vite 8, Tailwind v4 (paleta Dracula), Motion.
-
-## Requisitos
-
-- Node 24+
-
-## Arranque fácil (Windows)
-
-**Doble clic en `iniciar.bat`.** La primera vez instala dependencias y crea los `.env`;
-luego levanta backend (:3000) y frontend (:5173) en dos ventanas y abre el navegador
-solo en http://localhost:5173. Para detener: cierra las ventanas "Servidor" y "Web".
-
-## Arranque local (sin Docker)
-
-```powershell
-cd server; Copy-Item .env.example .env; npm install; npm run dev   # :3000 (migra solo)
-cd web;    Copy-Item .env.example .env; npm install; npm run dev   # :5173
-```
-
-PGlite persiste en `server/.pgdata`. Sin `RESEND_API_KEY`, el código de verificación
-se imprime en la consola del backend: `[email:dev] <email> -> código <n>`.
-
-## Tests del backend
-
-```powershell
-cd server; npm test
-```
+- **Backend:** Node 24, TypeScript, Fastify 5, Socket.IO, PostgreSQL (`pg`) o PGlite embebido en local,
+  argon2id, Zod, helmet, rate-limit, Resend o SMTP, Cloudflare R2.
+- **Frontend:** React 19, Vite 8, Tailwind v4, Motion, lucide-react, Inter y Space Grotesk autoalojadas.
 
 ## Arquitectura
 
-- Monorepo con dos paquetes aislados: `server/` y `web/`.
-- Backend en capas por módulo: `routes → service → repo`. SQL crudo parametrizado, sin ORM.
-- Migraciones idempotentes versionadas en `server/src/db/migrations/`, aplicadas al arrancar.
-- Decisiones de diseño en [docs/superpowers/specs/](docs/superpowers/specs/) y plan en [docs/superpowers/plans/](docs/superpowers/plans/).
+- `server/` y `web/` aislados. Backend en capas por módulo: `routes → service → repo`, SQL parametrizado sin ORM.
+- Interfaz `Db` única: PGlite en desarrollo y tests, PostgreSQL real cuando existe `DATABASE_URL`.
+- Interfaz `Storage`: disco local o R2 según variables de entorno.
+- En producción Fastify sirve el build del front y la API bajo `/api` en el mismo dominio, así la cookie de sesión
+  y el WebSocket funcionan sin CORS ni cookies de terceros.
+- Migraciones SQL versionadas en `server/src/db/migrations/`, aplicadas al arrancar.
 
-## Estado
+## Seguridad
 
-- **M1 — Auth (registro): completo.**
-  - `POST /auth/register` (sin verificación por email: la cuenta queda lista al instante), `GET /health`.
-  - IDs UUID, password argon2id, código de 7 dígitos (HMAC-SHA256, TTL 15 min, máx 5 intentos).
-- **M2 — Login + sesión: completo.**
-  - `POST /auth/login` (nickname o email), `POST /auth/logout`, `GET /auth/me`.
-  - Cookie de sesión httpOnly firmada (SameSite=Lax), store en DB (tabla `sessions`, TTL 7 días).
-  - Socket.IO valida la sesión en el handshake (`socket.data.user`).
-- **M3 — Reset de password: completo.**
-  - `POST /auth/forgot-password`, `POST /auth/reset-password`.
-  - Código por email (purpose `password_reset`); el reset invalida todas las sesiones del usuario.
-- **M4 — Perfil de usuario: completo.**
-  - `GET /users/:nickname` (público, sin datos sensibles, `is_adult`), `PATCH /me/profile`, `POST /me/avatar`.
-  - Avatar en disco tras interfaz `Storage` (PNG/JPEG/WebP, ≤2 MB); país (ISO) e idiomas.
-- **M5 — Amigos: completo.**
-  - `POST /friends/request`, `POST /friends/:id/accept`, `POST /friends/:id/reject`, `GET /friends`, `GET /friends/requests`.
-  - Pares bidireccionales (auto-acepta inversa); notificación en vivo por Socket.IO (rooms `user:<id>`).
-- **M6 — Motor de chat (DM): completo.**
-  - `POST /conversations/dm`, `GET /conversations/:id/messages` (paginación keyset por `seq`).
-  - Socket `message:send` valida membresía y emite `message:new`; `typing`. ChatView con scroll infinito y envío optimista.
-- **M7 — Grupos privados: completo.**
-  - `POST /groups`, `POST /groups/:id/members`, `DELETE /groups/:id/members/:userId`, `GET /groups`.
-  - type=group (reutiliza el motor); solo admin gestiona; tope 20. ChatView unificado (DM/grupo/foro).
-- **M8 — Foros públicos: completo.**
-  - `GET /forums` y `GET /forums/:id/messages` públicos; `POST /forums` requiere sesión.
-  - Filtro con país prioritario + idioma + continente. Socket permite lectura anónima en vivo (forum:join); postear exige sesión.
-- **M12 — Foros estilo Reddit: completo.**
-  - Hilos (post con título + cuerpo), votos ↑↓ con score y orden `hot`/`new`/`top`, y comentarios anidados con voto propio.
-  - `GET /forums/:id/threads?sort=`, `POST /forums/:id/threads`, `GET /threads/:id`, `GET/POST /threads/:id/comments`, `POST /threads/:id/vote`, `POST /comments/:id/vote`.
-  - Búsqueda global `GET /search?q=` (foros por nombre + usuarios por nickname). Lecturas públicas con sesión opcional (personaliza `my_vote`).
+Helmet (HSTS, nosniff, frame-options), rate limit global (300/min por IP) y estricto en auth (10/min), límite de
+mensajes por socket, cookies `httpOnly` + `SameSite=Lax` + `Secure` en producción, contraseñas con argon2id,
+códigos hasheados, CORS cerrado al dominio en producción.
 
-- **M13 — Feed / muro social: completo.**
-  - Publicaciones (texto y/o imagen), feed de amigos + propio con paginación keyset por `seq`, "me gusta" (toggle) y comentarios.
-  - `GET /feed`, `POST /posts`, `POST /posts/attachment` (multipart), `GET /users/:nickname/posts` (muro público), `DELETE /posts/:id` (autor), `POST /posts/:id/like`, `GET/POST /posts/:id/comments`.
-  - UI: sección **Inicio** con composer (texto + 📎 imagen), tarjetas de post con like/comentarios en vivo y muro embebido en el perfil.
+## Deploy gratuito
 
-- **Menciones + notificaciones: completo.**
-  - `@nick` en posts, comentarios de post y foros genera notificación al mencionado; también se notifica like/comentario al autor y comentario al autor del hilo.
-  - `GET /notifications`, `GET /notifications/unread`, `POST /notifications/read`, `POST /notifications/:id/read`. Entrega en vivo por Socket.IO (`notification:new`).
-  - UI: sección **🔔 Avisos** con badge de no leídos en el rail y resaltado de `@menciones` en el texto.
+1. **Base de datos:** crea un proyecto en [Neon](https://neon.com) y copia la connection string.
+2. **Imágenes (opcional):** crea un bucket en Cloudflare R2 con acceso público y un token S3.
+3. **Email:** Resend con dominio verificado, o Gmail SMTP con contraseña de aplicación
+   (`SMTP_URL=smtps://usuario%40gmail.com:APP_PASSWORD@smtp.gmail.com:465`).
+4. **Servicio:** en [Render](https://render.com) → New → Blueprint → este repo (`render.yaml`). Completa
+   `DATABASE_URL`, `WEB_ORIGIN=https://<app>.onrender.com` y `API_ORIGIN=https://<app>.onrender.com/api`.
+5. **Datos demo (opcional):** desde tu PC, `DATABASE_URL=... npm run seed --prefix server`.
 
-- **Perfil rico: completo.**
-  - Banner/portada (`POST /me/banner`) + juegos favoritos (lista de títulos, máx 12, deduplicados) vía `PATCH /me/profile`.
-  - `GET /users/:nickname` ahora incluye `banner_url` y `games`. UI: banner en el perfil con avatar superpuesto y chips de juegos; edición en "Editar perfil".
+El plan gratis de Render se suspende tras 15 minutos sin tráfico y tarda alrededor de un minuto en despertar.
 
-- **Moderación: completo.**
-  - Bloquear/desbloquear usuarios (`POST/DELETE /blocks`, `GET /blocks`) y reportar contenido (`POST /reports`: user/post/thread/comment/message).
-  - El bloqueo (bidireccional) impide abrir DM y enviar solicitud de amistad, y oculta los posts en el feed. UI: menú ⋯ en cada post (reportar/bloquear) y gestión de bloqueados en "Editar perfil".
+## Tests
 
-- **Stories efímeras: completo.**
-  - Imagen + caption que expira a las 24h (filtrado por `expires_at`, sin cron). Visibles para amigos + propias, respetando bloqueos.
-  - `GET /stories` (agrupadas por autor, con visto/no visto), `POST /stories` (multipart), `POST /stories/:id/view`, `DELETE /stories/:id`.
-  - UI: anillos arriba del feed (degradado si hay no vistas), visor a pantalla completa con barras de progreso y navegación por toque.
+```powershell
+cd server; Copy-Item .env.example .env; npm run typecheck; npm test
+```
 
-- **M9 — Integración con Steam: completo (Fase 1).**
-  - Vinculación por **Steam OpenID 2.0** (no requiere clave): `GET /integrations/steam/login` → `/callback`. "Jugando ahora" + nick/avatar vía Steam Web API si hay `STEAM_API_KEY`; sin clave, la vinculación funciona y los datos quedan en blanco (degradación elegante).
-  - `GET /integrations/steam/me`, `DELETE /integrations/steam`, `GET /users/:nickname/steam` (público, no expone el SteamID64). Cliente Steam **inyectable** (fake en tests, real con `fetch`, desactivado sin clave).
-  - UI: vincular/desvincular en "Editar perfil" y badge "Jugando a…" en el perfil. Pendiente Fase 2/3: poller de presencia en vivo y rango por-juego (OpenDota/Riot).
+CI en GitHub Actions: typecheck y tests del backend, build del front.
 
-**MVP M1–M8 completo** + rediseño App Shell/Sakura + **M9 (Steam)** + **M10–M13** + **menciones + notificaciones** + **perfil rico (banner + juegos)** + **moderación (bloquear/reportar)** + **stories efímeras (24h)**. Roadmap base + extras: **completo**.
+## Licencia
+
+MIT

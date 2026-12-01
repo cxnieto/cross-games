@@ -1,4 +1,4 @@
-import type { PGlite } from "@electric-sql/pglite";
+import type { Db } from "../../db/types.ts";
 
 export interface ConversationRow {
   id: string;
@@ -12,7 +12,7 @@ export interface GroupSummary {
   role: string;
 }
 
-export function createGroupsRepo(db: PGlite) {
+export function createGroupsRepo(db: Db) {
   return {
     async findUserByNickname(nickname: string): Promise<{ id: string } | null> {
       const r = await db.query<{ id: string }>("SELECT id FROM users WHERE nickname = $1", [nickname]);

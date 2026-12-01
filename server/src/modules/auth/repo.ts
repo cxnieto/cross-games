@@ -1,4 +1,4 @@
-import type { PGlite } from "@electric-sql/pglite";
+import type { Db } from "../../db/types.ts";
 
 export interface UserRow {
   id: string;
@@ -14,9 +14,10 @@ export interface CodeRow {
   code_hash: string;
   expires_at: string;
   attempts: number;
+  created_at?: string;
 }
 
-export function createAuthRepo(db: PGlite) {
+export function createAuthRepo(db: Db) {
   return {
     async findUserByEmail(email: string): Promise<UserRow | null> {
       const r = await db.query<UserRow>(
@@ -89,7 +90,7 @@ export function createAuthRepo(db: PGlite) {
 
     async findActiveCode(userId: string, purpose = "email_verify"): Promise<CodeRow | null> {
       const r = await db.query<CodeRow>(
-        `SELECT id, code_hash, expires_at, attempts
+        `SELECT id, code_hash, expires_at, attempts, created_at
          FROM verification_codes
          WHERE user_id = $1 AND purpose = $2 AND consumed_at IS NULL
          ORDER BY created_at DESC LIMIT 1`,

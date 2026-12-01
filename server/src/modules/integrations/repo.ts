@@ -1,4 +1,4 @@
-import type { PGlite } from "@electric-sql/pglite";
+import type { Db } from "../../db/types.ts";
 
 export interface SteamAccountRow {
   user_id: string;
@@ -16,7 +16,7 @@ export interface SteamPresenceRow {
   fetched_at: string;
 }
 
-export function createIntegrationsRepo(db: PGlite) {
+export function createIntegrationsRepo(db: Db) {
   return {
     async getByUserId(userId: string): Promise<SteamAccountRow | null> {
       const r = await db.query<SteamAccountRow>(

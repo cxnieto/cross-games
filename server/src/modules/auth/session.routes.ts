@@ -1,3 +1,4 @@
+import { AUTH_LIMIT } from "../../lib/limits.ts";
 import type { FastifyInstance } from "fastify";
 import { env } from "../../config/env.ts";
 import type { SessionService } from "./session.service.ts";
@@ -33,7 +34,7 @@ export async function sessionRoutes(
 
   fastify.post<{ Body: { identifier: string; password: string } }>(
     "/auth/login",
-    { schema: loginSchema },
+    { schema: loginSchema, config: { rateLimit: AUTH_LIMIT } },
     async (req, reply) => {
       const { sessionId, user } = await sessionService.login(req.body);
       reply.setCookie(SESSION_COOKIE, sessionId, {

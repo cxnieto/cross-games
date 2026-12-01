@@ -27,7 +27,7 @@ export function ForgotPassword({
 
   return (
     <Card>
-      <h1 className="text-2xl font-bold mb-6 text-[var(--color-pink)]">Recuperar contraseña</h1>
+      <h1 className="text-2xl font-bold mb-6 text-[var(--color-accent)]">Recuperar contraseña</h1>
       {info && <Alert kind="success">{info}</Alert>}
       <form onSubmit={submit}>
         <Field label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />

@@ -11,6 +11,8 @@ export interface CreateForumInput {
   languageCode: string;
   continent: string;
   countryCode?: string | null;
+  description?: string;
+  game?: string | null;
 }
 
 export function createForumsService(deps: { repo: ForumsRepo; chatRepo: ChatRepo }) {
@@ -33,6 +35,8 @@ export function createForumsService(deps: { repo: ForumsRepo; chatRepo: ChatRepo
         languageCode: input.languageCode.toLowerCase(),
         continent: input.continent,
         countryCode: input.countryCode ? input.countryCode.toUpperCase() : null,
+        description: input.description?.trim() ?? "",
+        game: input.game?.trim() || null,
       });
     },
 

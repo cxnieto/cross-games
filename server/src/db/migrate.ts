@@ -1,11 +1,11 @@
 import { readdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { PGlite } from "@electric-sql/pglite";
+import type { Db } from "./types.ts";
 
 const migrationsDir = join(dirname(fileURLToPath(import.meta.url)), "migrations");
 
-export async function runMigrations(database: PGlite): Promise<void> {
+export async function runMigrations(database: Db): Promise<void> {
   await database.exec(
     `CREATE TABLE IF NOT EXISTS schema_migrations (
        name       TEXT PRIMARY KEY,

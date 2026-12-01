@@ -1,4 +1,4 @@
-import type { PGlite } from "@electric-sql/pglite";
+import type { Db } from "../../db/types.ts";
 
 const ANON_ID = "00000000-0000-0000-0000-000000000000";
 
@@ -29,13 +29,11 @@ export interface PostCommentRow {
 const POST_SELECT = `
   SELECT p.id, p.seq, p.author_id, u.nickname AS author_nickname, u.avatar_url AS author_avatar,
          p.body, p.attachment_url, p.created_at,
-         COALESCE(l.cnt, 0)::int AS like_count,
-         COALESCE(c.cnt, 0)::int AS comment_count,
+         (SELECT COUNT(*) FROM post_likes l WHERE l.post_id = p.id)::int AS like_count,
+         (SELECT COUNT(*) FROM post_comments c WHERE c.post_id = p.id)::int AS comment_count,
          EXISTS (SELECT 1 FROM post_likes pl WHERE pl.post_id = p.id AND pl.user_id = $viewer) AS liked
   FROM posts p
-  JOIN users u ON u.id = p.author_id
-  LEFT JOIN (SELECT post_id, COUNT(*) AS cnt FROM post_likes GROUP BY post_id) l ON l.post_id = p.id
-  LEFT JOIN (SELECT post_id, COUNT(*) AS cnt FROM post_comments GROUP BY post_id) c ON c.post_id = p.id`;
+  JOIN users u ON u.id = p.author_id`;
 
 function normalize(row: PostRow): PostRow {
   return {
@@ -46,7 +44,7 @@ function normalize(row: PostRow): PostRow {
   };
 }
 
-export function createFeedRepo(db: PGlite) {
+export function createFeedRepo(db: Db) {
   return {
     async getUserIdByNickname(nickname: string): Promise<string | null> {
       const r = await db.query<{ id: string }>("SELECT id FROM users WHERE nickname = $1", [nickname]);
@@ -76,6 +74,15 @@ export function createFeedRepo(db: PGlite) {
         ORDER BY p.seq DESC
         LIMIT $4`;
       const r = await db.query<PostRow>(sql, [authorIds, viewerId ?? ANON_ID, beforeSeq, limit]);
+      return r.rows.map(normalize);
+    },
+
+    async listRecent(excludeAuthorIds: string[], beforeSeq: number | null, limit: number, viewerId: string | null): Promise<PostRow[]> {
+      const sql = `${POST_SELECT.replace("$viewer", "$2")}
+        WHERE NOT (p.author_id = ANY($1)) AND ($3::bigint IS NULL OR p.seq < $3)
+        ORDER BY p.seq DESC
+        LIMIT $4`;
+      const r = await db.query<PostRow>(sql, [excludeAuthorIds, viewerId ?? ANON_ID, beforeSeq, limit]);
       return r.rows.map(normalize);
     },
 

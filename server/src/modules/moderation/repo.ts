@@ -1,4 +1,4 @@
-import type { PGlite } from "@electric-sql/pglite";
+import type { Db } from "../../db/types.ts";
 
 export interface BlockedUser {
   id: string;
@@ -7,7 +7,7 @@ export interface BlockedUser {
   created_at: string;
 }
 
-export function createModerationRepo(db: PGlite) {
+export function createModerationRepo(db: Db) {
   return {
     async findUserByNickname(nickname: string): Promise<{ id: string } | null> {
       const r = await db.query<{ id: string }>("SELECT id FROM users WHERE nickname = $1", [nickname]);

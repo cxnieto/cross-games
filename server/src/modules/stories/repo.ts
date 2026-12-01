@@ -1,4 +1,4 @@
-import type { PGlite } from "@electric-sql/pglite";
+import type { Db } from "../../db/types.ts";
 
 const ANON_ID = "00000000-0000-0000-0000-000000000000";
 
@@ -18,7 +18,7 @@ function normalize(row: StoryRow): StoryRow {
   return { ...row, seq: Number(row.seq) };
 }
 
-export function createStoriesRepo(db: PGlite) {
+export function createStoriesRepo(db: Db) {
   return {
     async createStory(authorId: string, imageUrl: string, caption: string): Promise<string> {
       const r = await db.query<{ id: string }>(

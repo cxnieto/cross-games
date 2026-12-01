@@ -7,6 +7,10 @@ export interface Forum {
   language_code: string;
   continent: string;
   country_code: string | null;
+  description?: string;
+  game?: string | null;
+  thread_count?: number;
+  member_count?: number;
 }
 
 export interface Thread {
@@ -14,6 +18,8 @@ export interface Thread {
   forum_id: string;
   author_id: string;
   author_nickname: string;
+  author_avatar?: string | null;
+  forum_name?: string;
   title: string;
   body: string;
   attachment_url: string | null;
@@ -37,7 +43,7 @@ export interface Comment {
 
 export interface SearchResults {
   forums: Forum[];
-  users: Array<{ id: string; nickname: string }>;
+  users: Array<{ id: string; nickname: string; avatar_url?: string | null }>;
 }
 
 // Construye el árbol de comentarios a partir de la lista plana (parent_id).

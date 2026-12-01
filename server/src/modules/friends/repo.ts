@@ -1,4 +1,4 @@
-import type { PGlite } from "@electric-sql/pglite";
+import type { Db } from "../../db/types.ts";
 
 export interface FriendshipRow {
   id: string;
@@ -20,7 +20,7 @@ export interface FriendRequest {
   avatar_url: string | null;
 }
 
-export function createFriendsRepo(db: PGlite) {
+export function createFriendsRepo(db: Db) {
   return {
     async findUserByNickname(nickname: string): Promise<{ id: string } | null> {
       const r = await db.query<{ id: string }>(

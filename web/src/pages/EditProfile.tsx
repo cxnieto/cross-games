@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { api, API_BASE, ApiError } from "../lib/api.ts";
+import { api, API_BASE, mediaUrl, ApiError } from "../lib/api.ts";
 import { type PublicProfile } from "../lib/profile.ts";
 import { type MyIntegration } from "../lib/integrations.ts";
 import { useAuth } from "../auth/AuthContext.tsx";
-import { Field, Button, Alert } from "../components/ui.tsx";
+import { Field, Button, Alert, Avatar, gradientFor } from "../components/ui.tsx";
 
 interface BlockedUser {
   id: string;
@@ -123,29 +123,25 @@ export function EditProfile({ onBack }: { onBack?: () => void }) {
   }
 
   return (
-    <div className="h-full overflow-y-auto p-6 max-w-xl">
-      <h1 className="text-2xl font-bold mb-6 text-[var(--color-pink)]">Editar perfil</h1>
+    <div>
+      <h1 className="font-display text-3xl font-bold tracking-tight mb-6">Editar perfil</h1>
       {error && <Alert kind="error">{error}</Alert>}
       {info && <Alert kind="success">{info}</Alert>}
 
       {/* Banner */}
       <div className="mb-4">
-        <div className="h-28 w-full rounded-lg overflow-hidden bg-gradient-to-r from-[var(--color-surface-2)] to-[var(--color-purple)]">
-          {bannerUrl && <img src={`${API_BASE}${bannerUrl}`} alt="banner" className="h-28 w-full object-cover" />}
+        <div className="h-28 w-full rounded-2xl overflow-hidden" style={{ background: gradientFor((user?.nickname ?? "") + "banner", 120) }}>
+          {bannerUrl && <img src={mediaUrl(bannerUrl)} alt="banner" className="h-28 w-full object-cover" />}
         </div>
-        <label className="inline-block mt-2 text-sm text-[var(--color-purple)] hover:underline cursor-pointer">
+        <label className="inline-block mt-3 px-4 py-2 rounded-xl text-sm font-semibold bg-[var(--color-surface-2)] border border-[var(--color-border)] hover:bg-[var(--color-surface-3)] cursor-pointer">
           Cambiar banner
           <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={uploadBanner} />
         </label>
       </div>
 
       <div className="flex items-center gap-4 mb-6">
-        {avatarUrl ? (
-          <img src={`${API_BASE}${avatarUrl}`} alt="avatar" className="w-16 h-16 rounded-full object-cover" />
-        ) : (
-          <div className="w-16 h-16 rounded-full bg-[var(--color-bg)]" />
-        )}
-        <label className="text-sm text-[var(--color-purple)] hover:underline cursor-pointer">
+        <Avatar url={avatarUrl} name={user?.nickname ?? "?"} size="lg" />
+        <label className="px-4 py-2 rounded-xl text-sm font-semibold bg-[var(--color-surface-2)] border border-[var(--color-border)] hover:bg-[var(--color-surface-3)] cursor-pointer">
           Cambiar avatar
           <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={uploadAvatar} />
         </label>
@@ -153,7 +149,7 @@ export function EditProfile({ onBack }: { onBack?: () => void }) {
 
       <form onSubmit={save}>
         <label className="block mb-4">
-          <span className="block mb-1 text-sm text-[var(--color-comment)]">Descripción</span>
+          <span className="block mb-1 text-sm text-[var(--color-muted)]">Descripción</span>
           <textarea
             className="w-full px-3 py-2 rounded-lg bg-[var(--color-bg)] text-[var(--color-text)] outline-none focus:ring-2 focus:ring-[var(--color-purple)]"
             rows={3}
@@ -184,14 +180,14 @@ export function EditProfile({ onBack }: { onBack?: () => void }) {
       </form>
 
       <div className="mt-8">
-        <h2 className="text-sm uppercase text-[var(--color-comment)] mb-2">Steam</h2>
+        <h2 className="text-sm uppercase text-[var(--color-muted)] mb-2">Steam</h2>
         {steam?.linked ? (
           <div className="p-3 rounded-lg bg-[var(--color-bg)]">
             <p className="text-sm text-[var(--color-text)]">
               Vinculado{steam.persona_name ? ` como ${steam.persona_name}` : ` (ID ${steam.steamid64})`}.
             </p>
             {!steam.enabled && (
-              <p className="text-xs text-[var(--color-comment)] mt-1">
+              <p className="text-xs text-[var(--color-muted)] mt-1">
                 Configura <code>STEAM_API_KEY</code> en el servidor para mostrar tu actividad y juegos.
               </p>
             )}
@@ -210,17 +206,17 @@ export function EditProfile({ onBack }: { onBack?: () => void }) {
       </div>
 
       <div className="mt-8">
-        <h2 className="text-sm uppercase text-[var(--color-comment)] mb-2">Usuarios bloqueados</h2>
+        <h2 className="text-sm uppercase text-[var(--color-muted)] mb-2">Usuarios bloqueados</h2>
         {blocked.length === 0 ? (
-          <p className="text-sm text-[var(--color-comment)]">No has bloqueado a nadie.</p>
+          <p className="text-sm text-[var(--color-muted)]">No has bloqueado a nadie.</p>
         ) : (
           <div className="flex flex-col gap-2">
             {blocked.map((u) => (
               <div key={u.id} className="flex items-center gap-2 p-2 rounded-lg bg-[var(--color-bg)]">
                 {u.avatar_url ? (
-                  <img src={`${API_BASE}${u.avatar_url}`} alt="" className="w-8 h-8 rounded-full object-cover" />
+                  <img src={mediaUrl(u.avatar_url)} alt="" className="w-8 h-8 rounded-full object-cover" />
                 ) : (
-                  <div className="w-8 h-8 rounded-full bg-[var(--color-surface-2)] flex items-center justify-center text-[var(--color-pink)] font-bold text-sm">
+                  <div className="w-8 h-8 rounded-full bg-[var(--color-surface-2)] flex items-center justify-center text-[var(--color-accent)] font-bold text-sm">
                     {u.nickname.charAt(0).toUpperCase()}
                   </div>
                 )}

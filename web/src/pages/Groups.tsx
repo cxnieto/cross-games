@@ -64,8 +64,8 @@ export function Groups({ onOpenChat }: { onOpenChat: (chat: OpenChat) => void })
   }
 
   return (
-    <div className="h-full overflow-y-auto p-6 max-w-2xl">
-      <h1 className="text-2xl font-bold mb-6 text-[var(--color-pink)]">Grupos</h1>
+    <div>
+      <h1 className="font-display text-3xl font-bold tracking-tight mb-6">Grupos</h1>
       {error && <Alert kind="error">{error}</Alert>}
       {info && <Alert kind="success">{info}</Alert>}
 
@@ -74,9 +74,9 @@ export function Groups({ onOpenChat }: { onOpenChat: (chat: OpenChat) => void })
         <Button type="submit">Crear</Button>
       </form>
 
-      <h2 className="text-sm font-semibold text-[var(--color-comment)] mb-2">Mis grupos ({groups.length})</h2>
+      <h2 className="text-sm font-semibold text-[var(--color-muted)] mb-2">Mis grupos ({groups.length})</h2>
       {groups.length === 0 ? (
-        <p className="text-sm text-[var(--color-comment)] mb-4">Aún no perteneces a ningún grupo.</p>
+        <p className="text-sm text-[var(--color-muted)] mb-4">Aún no perteneces a ningún grupo.</p>
       ) : (
         groups.map((g) => (
           <div key={g.id} className="mb-4 p-3 rounded-lg bg-[var(--color-bg)]">

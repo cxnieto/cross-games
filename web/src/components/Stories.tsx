@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, API_BASE } from "../lib/api.ts";
+import { Plus } from "lucide-react";
+import { api, mediaUrl } from "../lib/api.ts";
+import { Avatar } from "./ui.tsx";
 import { useAuth } from "../auth/AuthContext.tsx";
 import { type StoryGroup } from "../lib/stories.ts";
 
@@ -38,38 +40,30 @@ export function Stories() {
   const myGroup = groups.find((g) => g.is_me);
 
   return (
-    <div className="mb-5 flex gap-3 overflow-x-auto pb-1">
+    <div className="mb-5 flex gap-3 overflow-x-auto pb-2 -mx-1 px-1">
       {/* Crear / tu story */}
-      <button onClick={() => fileRef.current?.click()} className="flex flex-col items-center gap-1 shrink-0 w-16">
-        <div className="relative w-14 h-14 rounded-full bg-[var(--color-surface-2)] flex items-center justify-center">
-          {myGroup?.author.avatar_url ? (
-            <img src={`${API_BASE}${myGroup.author.avatar_url}`} alt="" className="w-14 h-14 rounded-full object-cover" />
-          ) : (
-            <span className="text-[var(--color-pink)] font-bold text-lg">{user?.nickname.charAt(0).toUpperCase()}</span>
-          )}
-          <span className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-[var(--color-pink)] text-[var(--color-bg)] text-sm font-bold flex items-center justify-center">+</span>
+      <button onClick={() => fileRef.current?.click()} className="flex flex-col items-center gap-1 shrink-0 w-[72px]">
+        <div className="relative w-16 h-16 rounded-full p-[3px] border-2 border-dashed border-[var(--color-border-strong)]">
+          <Avatar url={myGroup?.author.avatar_url} name={user?.nickname ?? "?"} size="lg" />
+          <span className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-[var(--color-accent)] text-white flex items-center justify-center ring-2 ring-[var(--color-bg)]"><Plus size={14} strokeWidth={3} /></span>
         </div>
         <span className="text-xs text-[var(--color-muted)] truncate w-full text-center">Tu story</span>
       </button>
       <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={createStory} />
 
       {groups.map((g, i) => (
-        <button key={g.author.id} onClick={() => setViewer(i)} className="flex flex-col items-center gap-1 shrink-0 w-16">
+        <button key={g.author.id} onClick={() => setViewer(i)} className="flex flex-col items-center gap-1 shrink-0 w-[72px]">
           <div
-            className="w-14 h-14 rounded-full p-0.5"
+            className="w-16 h-16 rounded-full p-[3px] transition-transform hover:scale-105"
             style={{
               background: g.has_unseen
-                ? "linear-gradient(45deg, var(--color-pink), var(--color-purple))"
-                : "var(--color-border)",
+                ? "conic-gradient(from 210deg, var(--color-accent), var(--color-pink), var(--color-purple), var(--color-accent))"
+                : "var(--color-border-strong)",
             }}
           >
-            {g.author.avatar_url ? (
-              <img src={`${API_BASE}${g.author.avatar_url}`} alt={g.author.nickname} className="w-full h-full rounded-full object-cover ring-2 ring-[var(--color-bg)]" />
-            ) : (
-              <div className="w-full h-full rounded-full bg-[var(--color-surface-2)] ring-2 ring-[var(--color-bg)] flex items-center justify-center text-[var(--color-pink)] font-bold">
-                {g.author.nickname.charAt(0).toUpperCase()}
-              </div>
-            )}
+            <span className="block w-full h-full rounded-full ring-[3px] ring-[var(--color-bg)] overflow-hidden">
+              <Avatar url={g.author.avatar_url} name={g.author.nickname} size="lg" />
+            </span>
           </div>
           <span className="text-xs text-[var(--color-muted)] truncate w-full text-center">
             {g.is_me ? "Tú" : g.author.nickname}
@@ -149,7 +143,7 @@ function StoryViewer({
         </div>
 
         <div className="relative flex-1 rounded-lg overflow-hidden bg-black flex items-center justify-center">
-          <img src={`${API_BASE}${story.image_url}`} alt="" className="max-h-full max-w-full object-contain" />
+          <img src={mediaUrl(story.image_url)} alt="" className="max-h-full max-w-full object-contain" />
           {story.caption && (
             <div className="absolute bottom-0 inset-x-0 p-3 bg-gradient-to-t from-black/70 to-transparent text-white text-sm">
               {story.caption}

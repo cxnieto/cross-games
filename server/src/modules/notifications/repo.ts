@@ -1,4 +1,4 @@
-import type { PGlite } from "@electric-sql/pglite";
+import type { Db } from "../../db/types.ts";
 
 export interface NotificationRow {
   id: string;
@@ -28,7 +28,7 @@ function normalize(row: NotificationRow): NotificationRow {
   return { ...row, seq: Number(row.seq) };
 }
 
-export function createNotificationsRepo(db: PGlite) {
+export function createNotificationsRepo(db: Db) {
   return {
     async findUserIdByNickname(nickname: string): Promise<string | null> {
       const r = await db.query<{ id: string }>("SELECT id FROM users WHERE nickname = $1", [nickname]);

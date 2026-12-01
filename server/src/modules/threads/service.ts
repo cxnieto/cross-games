@@ -31,9 +31,13 @@ export function createThreadsService(deps: { repo: ThreadsRepo; forumsRepo: Foru
   }
 
   return {
-    async listThreads(forumId: string, sort: string | undefined, viewerId: string | null): Promise<ThreadRow[]> {
+    async listThreads(forumId: string, sort: string | undefined, viewerId: string | null, offset = 0): Promise<ThreadRow[]> {
       await ensureForum(forumId);
-      return repo.listThreads(forumId, normSort(sort), viewerId);
+      return repo.listThreads(forumId, normSort(sort), viewerId, 30, offset);
+    },
+
+    async listAllThreads(sort: string | undefined, viewerId: string | null, offset = 0): Promise<ThreadRow[]> {
+      return repo.listThreads(null, normSort(sort), viewerId, 30, offset);
     },
 
     async createThread(

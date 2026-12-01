@@ -7,8 +7,12 @@ import { createAuthRepo } from "../auth/repo.ts";
 import { buildApp } from "../../app.ts";
 import type { FastifyInstance } from "fastify";
 
+let authRepo: ReturnType<typeof createAuthRepo> | null = null;
+
 async function makeUser(app: FastifyInstance, service: ReturnType<typeof createAuthService>, nickname: string) {
   await service.register({ nickname, email: `${nickname}@x.io`, password: "S3cret!1", birthYear: 1990 });
+  const repo = authRepo!;
+  await repo.markVerified((await repo.findUserByEmail(`${nickname}@x.io`))!.id);
   const login = await app.inject({ method: "POST", url: "/auth/login", payload: { identifier: nickname, password: "S3cret!1" } });
   return `sid=${login.cookies.find((c) => c.name === "sid")!.value}`;
 }
@@ -16,7 +20,8 @@ async function makeUser(app: FastifyInstance, service: ReturnType<typeof createA
 async function setup() {
   const db = new PGlite();
   await runMigrations(db);
-  const service = createAuthService({ repo: createAuthRepo(db) });
+  authRepo = createAuthRepo(db);
+  const service = createAuthService({ repo: authRepo });
   const app = await buildApp({ db });
   const alice = await makeUser(app, service, "alice");
   const bob = await makeUser(app, service, "bob");

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { api, API_BASE, ApiError } from "../lib/api.ts";
+import { Check, MessageCircle, UserPlus, X } from "lucide-react";
+import { api, ApiError } from "../lib/api.ts";
 import { getSocket } from "../lib/socket.ts";
-import { Field, Button, Alert } from "../components/ui.tsx";
+import { Button, Alert, Avatar as UiAvatar } from "../components/ui.tsx";
 
 interface Friend {
   id: string;
@@ -24,13 +25,7 @@ const MESSAGES: Record<string, string> = {
 };
 
 function Avatar({ url, nickname }: { url: string | null; nickname: string }) {
-  return url ? (
-    <img src={`${API_BASE}${url}`} alt={nickname} className="w-10 h-10 rounded-full object-cover" />
-  ) : (
-    <div className="w-10 h-10 rounded-full bg-[var(--color-bg)] flex items-center justify-center text-[var(--color-comment)]">
-      {nickname.charAt(0).toUpperCase()}
-    </div>
-  );
+  return <UiAvatar url={url} name={nickname} />;
 }
 
 interface OpenChat {
@@ -96,50 +91,58 @@ export function Friends({ onOpenChat }: { onOpenChat: (chat: OpenChat) => void }
   }
 
   return (
-    <div className="h-full overflow-y-auto p-6 max-w-2xl">
-      <h1 className="text-2xl font-bold mb-6 text-[var(--color-pink)]">Amigos</h1>
+    <div>
+      <h1 className="font-display text-3xl font-bold tracking-tight mb-6">Amigos</h1>
       {error && <Alert kind="error">{error}</Alert>}
       {info && <Alert kind="success">{info}</Alert>}
 
-      <form onSubmit={add} className="mb-6">
-        <Field
-          label="Agregar por nickname"
-          value={nickname}
-          onChange={(e) => setNickname(e.target.value)}
-          placeholder="otro_jugador"
-          required
-        />
-        <Button type="submit">Enviar solicitud</Button>
+      <form onSubmit={add} className="mb-8 p-4 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)]">
+        <label className="block mb-2 text-sm font-medium text-[var(--color-muted)]" htmlFor="add-friend">Agregar por nickname</label>
+        <div className="flex gap-2">
+          <input
+            id="add-friend"
+            className="flex-1 px-3.5 py-2.5 rounded-xl bg-[var(--color-bg)] border border-[var(--color-border)] outline-none focus:border-[var(--color-purple)]"
+            value={nickname}
+            onChange={(e) => setNickname(e.target.value)}
+            placeholder="otro_jugador"
+            required
+          />
+          <Button type="submit" block={false}><UserPlus size={18} /> Enviar</Button>
+        </div>
       </form>
 
       {requests.length > 0 && (
         <div className="mb-6">
-          <h2 className="text-sm font-semibold text-[var(--color-comment)] mb-2">Solicitudes recibidas</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted)] mb-3">Solicitudes recibidas · {requests.length}</h2>
+          <div className="grid sm:grid-cols-2 gap-3">
           {requests.map((r) => (
-            <div key={r.friendship_id} className="flex items-center gap-3 mb-2">
+            <div key={r.friendship_id} className="flex items-center gap-3 p-3 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)]">
               <Avatar url={r.avatar_url} nickname={r.nickname} />
-              <span className="flex-1 text-[var(--color-text)]">{r.nickname}</span>
-              <button onClick={() => void accept(r.friendship_id)} className="text-sm text-[var(--color-green)] hover:underline">Aceptar</button>
-              <button onClick={() => void reject(r.friendship_id)} className="text-sm text-[var(--color-red)] hover:underline">Rechazar</button>
+              <span className="flex-1 min-w-0 truncate font-medium">{r.nickname}</span>
+              <button onClick={() => void accept(r.friendship_id)} aria-label={`Aceptar a ${r.nickname}`} className="w-9 h-9 rounded-full flex items-center justify-center bg-[rgb(80_250_123/0.15)] text-[var(--color-green)] hover:bg-[var(--color-green)] hover:text-[#15161c] transition"><Check size={18} /></button>
+              <button onClick={() => void reject(r.friendship_id)} aria-label={`Rechazar a ${r.nickname}`} className="w-9 h-9 rounded-full flex items-center justify-center bg-[var(--color-surface-2)] text-[var(--color-muted)] hover:bg-[var(--color-red)] hover:text-white transition"><X size={18} /></button>
             </div>
           ))}
+          </div>
         </div>
       )}
 
       <div className="mb-6">
-        <h2 className="text-sm font-semibold text-[var(--color-comment)] mb-2">Mis amigos ({friends.length})</h2>
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted)] mb-3">Mis amigos · {friends.length}</h2>
         {friends.length === 0 ? (
-          <p className="text-sm text-[var(--color-comment)]">Aún no tienes amigos agregados.</p>
+          <p className="text-sm text-[var(--color-muted)]">Aún no tienes amigos agregados.</p>
         ) : (
-          friends.map((f) => (
-            <div key={f.id} className="flex items-center gap-3 mb-2">
+          <div className="grid sm:grid-cols-2 gap-3">
+          {friends.map((f) => (
+            <div key={f.id} className="flex items-center gap-3 p-3 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[var(--color-border-strong)] transition">
               <Avatar url={f.avatar_url} nickname={f.nickname} />
-              <span className="flex-1 text-[var(--color-text)]">{f.nickname}</span>
-              <button onClick={() => void chat(f.nickname)} className="text-sm text-[var(--color-purple)] hover:underline">
-                Chatear
+              <span className="flex-1 min-w-0 truncate font-medium">{f.nickname}</span>
+              <button onClick={() => void chat(f.nickname)} aria-label={`Chatear con ${f.nickname}`} className="w-9 h-9 rounded-full flex items-center justify-center bg-[var(--color-surface-2)] text-[var(--color-muted)] hover:bg-[var(--color-purple)] hover:text-[#15161c] transition">
+                <MessageCircle size={18} />
               </button>
             </div>
-          ))
+          ))}
+          </div>
         )}
       </div>
 

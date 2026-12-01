@@ -72,6 +72,13 @@ export function createFeedService(deps: {
       return toPage(rows, limit);
     },
 
+    async getDiscover(userId: string, beforeRaw: string | undefined, limitRaw: number | undefined): Promise<PostsPage> {
+      const { beforeSeq, limit } = resolveCursor(beforeRaw, limitRaw);
+      const blocked = await blockedIds(userId);
+      const rows = await repo.listRecent(blocked, beforeSeq, limit + 1, userId);
+      return toPage(rows, limit);
+    },
+
     // Muro de un usuario por nickname (lectura pública).
     async getWall(nickname: string, viewerId: string | null, beforeRaw: string | undefined, limitRaw: number | undefined): Promise<PostsPage> {
       const targetId = await repo.getUserIdByNickname(nickname);

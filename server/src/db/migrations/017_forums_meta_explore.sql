@@ -1,0 +1,7 @@
+ALTER TABLE forums ADD COLUMN IF NOT EXISTS description TEXT NOT NULL DEFAULT '';
+ALTER TABLE forums ADD COLUMN IF NOT EXISTS game TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS is_demo BOOLEAN NOT NULL DEFAULT FALSE;
+
+CREATE INDEX IF NOT EXISTS idx_threads_created ON forum_threads (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_posts_seq ON posts (seq DESC);
+CREATE INDEX IF NOT EXISTS idx_users_created ON users (created_at DESC);

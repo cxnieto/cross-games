@@ -1,4 +1,4 @@
-import type { PGlite } from "@electric-sql/pglite";
+import type { Db } from "../../db/types.ts";
 
 export interface Reaction {
   emoji: string;
@@ -18,12 +18,12 @@ export interface MessageRow {
   reactions?: Reaction[];
 }
 
-// PGlite puede devolver BIGSERIAL como string; normalizamos a number.
+// Db puede devolver BIGSERIAL como string; normalizamos a number.
 function normalize(row: MessageRow): MessageRow {
   return { ...row, seq: Number(row.seq) };
 }
 
-export function createChatRepo(db: PGlite) {
+export function createChatRepo(db: Db) {
   return {
     async findUserByNickname(nickname: string): Promise<{ id: string } | null> {
       const r = await db.query<{ id: string }>("SELECT id FROM users WHERE nickname = $1", [nickname]);

@@ -2,6 +2,12 @@ const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
 
 export const API_BASE = BASE;
 
+const MEDIA_BASE = /^https?:/.test(BASE) ? BASE : "";
+
+export function mediaUrl(url: string): string {
+  return /^(https?:|data:)/.test(url) ? url : `${MEDIA_BASE}${url}`;
+}
+
 export class ApiError extends Error {
   readonly code: string;
   readonly status: number;
