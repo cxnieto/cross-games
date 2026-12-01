@@ -3,6 +3,7 @@ import { api, API_BASE, mediaUrl, ApiError } from "../lib/api.ts";
 import { type PublicProfile } from "../lib/profile.ts";
 import { type MyIntegration } from "../lib/integrations.ts";
 import { useAuth } from "../auth/AuthContext.tsx";
+import { notifyProfileUpdated } from "../lib/me.ts";
 import { Field, Button, Alert, Avatar, gradientFor } from "../components/ui.tsx";
 
 interface BlockedUser {
@@ -79,7 +80,8 @@ export function EditProfile({ onBack }: { onBack?: () => void }) {
         languages: langs,
         games: gameList,
       });
-      setInfo("Perfil guardado.");
+      notifyProfileUpdated();
+      onBack?.();
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "error";
       setError(MESSAGES[code] ?? "Error inesperado.");
@@ -98,6 +100,7 @@ export function EditProfile({ onBack }: { onBack?: () => void }) {
       form.append("file", file);
       const r = await api.upload<{ avatar_url: string }>("/me/avatar", form);
       setAvatarUrl(r.avatar_url);
+      notifyProfileUpdated();
       setInfo("Avatar actualizado.");
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "error";
@@ -115,6 +118,7 @@ export function EditProfile({ onBack }: { onBack?: () => void }) {
       form.append("file", file);
       const r = await api.upload<{ banner_url: string }>("/me/banner", form);
       setBannerUrl(r.banner_url);
+      notifyProfileUpdated();
       setInfo("Banner actualizado.");
     } catch (err) {
       const code = err instanceof ApiError ? err.code : "error";

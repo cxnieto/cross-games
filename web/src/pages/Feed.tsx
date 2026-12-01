@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ImagePlus, Send } from "lucide-react";
 import { api } from "../lib/api.ts";
 import { useAuth } from "../auth/AuthContext.tsx";
+import { useMyAvatar } from "../lib/me.ts";
 import { type Post, type PostsPage } from "../lib/feed.ts";
 import { PostCard } from "../components/PostCard.tsx";
 import { Stories } from "../components/Stories.tsx";
@@ -12,6 +13,7 @@ type Scope = "discover" | "friends";
 
 export function Feed({ onOpenProfile }: { onOpenProfile: (nickname: string) => void }) {
   const { user } = useAuth();
+  const myAvatar = useMyAvatar(user?.nickname);
   const [scope, setScope] = useState<Scope>("discover");
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -97,7 +99,7 @@ export function Feed({ onOpenProfile }: { onOpenProfile: (nickname: string) => v
 
       <form onSubmit={publish} className="mb-5 p-4 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] focus-within:border-[var(--color-border-strong)] transition">
         <div className="flex gap-3">
-          <Avatar name={user?.nickname ?? "?"} />
+          <Avatar name={user?.nickname ?? "?"} url={myAvatar} />
           <textarea
             className="flex-1 bg-transparent outline-none resize-none text-[15px] placeholder:text-[var(--color-muted)] min-h-12 pt-2"
             placeholder={`¿Qué estás jugando, ${user?.nickname ?? ""}?`}

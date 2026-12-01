@@ -2,11 +2,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { api, mediaUrl } from "../lib/api.ts";
 import { Avatar } from "./ui.tsx";
+import { useMyAvatar } from "../lib/me.ts";
 import { useAuth } from "../auth/AuthContext.tsx";
 import { type StoryGroup } from "../lib/stories.ts";
 
 export function Stories() {
   const { user } = useAuth();
+  const myAvatar = useMyAvatar(user?.nickname);
   const [groups, setGroups] = useState<StoryGroup[]>([]);
   const [viewer, setViewer] = useState<number | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -44,7 +46,7 @@ export function Stories() {
       {/* Crear / tu story */}
       <button onClick={() => fileRef.current?.click()} className="flex flex-col items-center gap-1 shrink-0 w-[72px]">
         <div className="relative w-16 h-16 rounded-full p-[3px] border-2 border-dashed border-[var(--color-border-strong)]">
-          <Avatar url={myGroup?.author.avatar_url} name={user?.nickname ?? "?"} size="lg" />
+          <Avatar url={myGroup?.author.avatar_url ?? myAvatar} name={user?.nickname ?? "?"} size="lg" />
           <span className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-[var(--color-accent)] text-white flex items-center justify-center ring-2 ring-[var(--color-bg)]"><Plus size={14} strokeWidth={3} /></span>
         </div>
         <span className="text-xs text-[var(--color-muted)] truncate w-full text-center">Tu story</span>

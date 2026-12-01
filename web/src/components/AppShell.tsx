@@ -18,6 +18,7 @@ import { EditProfile } from "../pages/EditProfile.tsx";
 import { ExplorePanel } from "./ExplorePanel.tsx";
 import { Logo } from "./Logo.tsx";
 import { Avatar } from "./ui.tsx";
+import { useMyAvatar } from "../lib/me.ts";
 
 type Section = "feed" | "forums" | "chats" | "friends" | "notifs" | "profile";
 
@@ -56,11 +57,13 @@ export function AppShell() {
   const [forumTarget, setForumTarget] = useState<Forum | null>(null);
   const [steamMsg, setSteamMsg] = useState<string | null>(null);
 
+  const myAvatar = useMyAvatar(user?.nickname);
   const totalUnread = Object.values(unread).reduce((a, b) => a + b, 0);
 
   const setSection = useCallback((s: Section) => {
     setSectionState(s);
     setViewing(null);
+    setProfileMode("view");
     if (window.location.hash !== `#/${s}`) window.history.pushState(null, "", `#/${s}`);
   }, []);
 
@@ -184,7 +187,7 @@ export function AppShell() {
         </nav>
         <div className="mt-auto flex items-center gap-3 p-2 rounded-xl hover:bg-[var(--color-surface-2)] transition">
           <button onClick={() => setSection("profile")} className="flex items-center gap-3 min-w-0 flex-1 text-left">
-            <Avatar name={user!.nickname} size="sm" online />
+            <Avatar name={user!.nickname} url={myAvatar} size="sm" online />
             <span className="hidden xl:block min-w-0">
               <span className="block text-sm font-semibold truncate">{user!.nickname}</span>
               <span className="block text-xs text-[var(--color-green)]">En línea</span>
