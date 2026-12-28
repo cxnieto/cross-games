@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { api, mediaUrl } from "../lib/api.ts";
 import { getSocket } from "../lib/socket.ts";
 import { type Message, type HistoryPage, REACTION_EMOJIS } from "../lib/chat.ts";
@@ -32,6 +32,7 @@ export function ChatView({
   const [pickerFor, setPickerFor] = useState<string | null>(null);
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  const atBottom = useRef(true);
   const fileRef = useRef<HTMLInputElement>(null);
   const typingTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -71,7 +72,8 @@ export function ChatView({
     if (isForum) socket.emit("forum:join", { conversationId });
 
     const onNew = (msg: Message) => {
-      if (msg.conversation_id === conversationId) mergeMessage(msg);
+      if (msg.conversation_id !== conversationId) return;
+      mergeMessage(msg);
     };
     const onTyping = (payload: { conversationId: string }) => {
       if (payload.conversationId !== conversationId) return;
@@ -129,7 +131,15 @@ export function ChatView({
     });
   }
 
+  // Quien está al final sigue viendo lo nuevo; quien subió a leer no se mueve.
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (el && atBottom.current) el.scrollTop = el.scrollHeight;
+  }, [messages, typing]);
+
   function onScroll() {
+    const el = scrollRef.current;
+    if (el) atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
     if (scrollRef.current && scrollRef.current.scrollTop === 0 && hasMore) void loadOlder();
   }
 

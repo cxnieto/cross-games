@@ -41,7 +41,7 @@ export function Landing({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="relative max-w-7xl mx-auto grid lg:grid-cols-[1.15fr_1fr] gap-12 px-6 pt-6 pb-16 items-center">
+        <main className="relative max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] gap-12 px-6 pt-6 pb-16 items-center">
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-[var(--color-accent-soft)] text-[var(--color-accent)] border border-[rgb(255_85_85/0.3)]">
               Red social para gamers · 18+
@@ -86,11 +86,11 @@ export function Landing({ children }: { children: ReactNode }) {
         </div>
       </div>
 
-      <section className="max-w-7xl mx-auto px-6 py-16 grid lg:grid-cols-[1fr_1.1fr] gap-12">
+      <section className="max-w-7xl mx-auto px-6 py-16 grid grid-cols-1 lg:grid-cols-[1fr_1.1fr] gap-12">
         <div>
           <h2 className="font-display text-3xl font-bold tracking-tight">Todo lo que tu comunidad necesita</h2>
           <p className="mt-2 text-[var(--color-muted)]">Hecho para jugar, no para hacer scroll infinito.</p>
-          <div className="mt-8 grid sm:grid-cols-2 gap-4">
+          <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
             {FEATURES.map((f) => (
               <div key={f.title} className="p-5 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[var(--color-border-strong)] transition">
                 <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-3" style={{ color: f.color, background: "var(--color-surface-2)" }}>

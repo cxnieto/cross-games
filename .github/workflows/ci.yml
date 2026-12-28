@@ -37,3 +37,17 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run build
+      - run: npm run build:demo
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --detach --wait db app
+      - run: curl --fail --retry 20 --retry-delay 2 --retry-all-errors http://localhost:3000/api/health
+      - run: docker compose run --rm seed
+      - name: Sign in with the demo account
+        run: >
+          curl --fail --header 'Content-Type: application/json'
+          --data '{"identifier":"demo","password":"demo12345"}' http://localhost:3000/api/auth/login
+      - run: curl --fail http://localhost:3000/ | grep --quiet Cross-Games

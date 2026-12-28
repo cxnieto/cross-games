@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cross-Games · Demo</title>
+    <meta name="description" content="Demo de Cross-Games que corre entera en el navegador: base de datos, servidor y web." />
+    <meta name="theme-color" content="#15161c" />
+    <style>
+      html, body { height: 100%; margin: 0; background: #15161c; color: #f8f8f2; }
+      body { display: flex; flex-direction: column; font-family: "Inter Variable", system-ui, sans-serif; }
+      #root { flex: 1; min-height: 0; }
+      .demo-bar { font-size: 13px; line-height: 1.4; padding: 7px 16px; background: #282a36; border-bottom: 1px solid #44475a; text-align: center; }
+      .demo-bar a { color: #ffb86c; }
+      #demo-boot { position: fixed; inset: 0; z-index: 99; display: grid; place-content: center; gap: 14px; padding: 24px; text-align: center; background: #15161c; }
+      #demo-boot h1 { font: 700 28px/1.2 "Space Grotesk Variable", system-ui, sans-serif; margin: 0; }
+      #demo-boot p { margin: 0 auto; max-width: 44ch; color: #bfc3d9; }
+      #demo-status { min-height: 1.5em; }
+      #demo-status::after { content: ""; display: block; height: 4px; margin-top: 12px; border-radius: 4px; background: linear-gradient(90deg, #ff5555 calc(var(--done, 0.05) * 100%), #44475a 0); }
+      .demo-note { position: fixed; right: 16px; bottom: 16px; z-index: 98; max-width: min(340px, calc(100vw - 32px)); box-sizing: border-box; display: grid; gap: 6px; padding: 16px; border-radius: 12px; background: #f8f8f2; color: #191a21; box-shadow: 0 12px 40px #0009; }
+      .demo-note button { justify-self: start; font: inherit; font-weight: 600; padding: 6px 12px; border: 0; border-radius: 8px; background: #191a21; color: #fff; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <div class="demo-bar">Demo en tu navegador: cuentas inventadas que contestan solas. Nada se guarda. <a href="https://github.com/cxnieto/cross-games">Código</a></div>
+    <div id="root"></div>
+    <div id="demo-boot"><h1>Cross-Games</h1><p>Abriendo una base de datos dentro de esta página. La primera vez descarga unos megas.</p><p id="demo-status" role="status">Cargando…</p></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

@@ -1,92 +1,100 @@
 # Cross-Games
 
+![CI](https://github.com/cxnieto/cross-games/actions/workflows/ci.yml/badge.svg)
 ![Node](https://img.shields.io/badge/Node-24-339933?logo=node.js&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)
 ![Fastify](https://img.shields.io/badge/Fastify-5-000000?logo=fastify&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
-![Tailwind](https://img.shields.io/badge/Tailwind-v4-06B6D4?logo=tailwindcss&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
-![CI](https://github.com/cxnieto/cross-games/actions/workflows/ci.yml/badge.svg)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 
-**Red social y de chat en tiempo real para gamers (18+).** DMs, grupos, foros estilo Reddit por juego, idioma y país,
-feed social, stories, presencia en vivo, "jugando ahora" con Steam y moderación. Tema Dracula con acento rojo.
+**A real-time social network for gamers (18+)**: direct messages, groups, forums by game, language and country, a feed,
+stories, live presence, "playing now" from Steam, and moderation. The interface is in Spanish.
 
-> Proyecto personal de **Christian Xavier Nieto** ([@cxnieto](https://github.com/cxnieto)).
+**[Try it in your browser](https://christian-nieto.vercel.app/cross-games/index.html)**, with no account and nothing to
+install. [Léeme en español](README.es.md).
 
-<p align="center"><img src="img/landing.jpg" alt="Landing de Cross-Games" width="800"></p>
+<p align="center"><img src="img/landing.jpg" alt="Landing page" width="800"></p>
 <p align="center">
-  <img src="img/feed.jpg" alt="Feed con stories y panel de exploración" width="49%">
-  <img src="img/forums.jpg" alt="Foros con hilos populares" width="49%">
+  <img src="img/feed.jpg" alt="Feed with stories and the explore panel" width="49%">
+  <img src="img/forums.jpg" alt="Forums with popular threads" width="49%">
 </p>
 
-## Demo local en 1 minuto
+## The demo is the real server, inside a page
 
-**Windows:** doble clic en `iniciar.bat`. Instala dependencias, carga los datos demo la primera vez y abre
-http://localhost:5173. En el login pulsa **"Probar con la cuenta demo"** (`demo` / `demo12345`).
+A public demo of a social network needs a server, a database, and somebody who moderates what strangers write. This one
+needs none of them. [`web/demo`](web/demo) compiles **the same server code** for the browser and gives it what Node
+would:
 
-Manual:
+| The server asks for | In production | In the demo |
+| --- | --- | --- |
+| PostgreSQL | `pg` | PostgreSQL compiled to WebAssembly ([PGlite](https://pglite.dev)), with the same migrations and queries |
+| Fastify | HTTP | `fastify.ts`: the same routes, hooks and JSON schemas, checked by the same validator (Ajv) |
+| Socket.IO | WebSocket | `bus.ts`: rooms and events between the server and every client in the page |
+| Email, files, argon2 | Resend, R2, native code | A notice on screen, data URLs, and a fast hash that protects nothing |
 
-```powershell
-cd server; Copy-Item .env.example .env; npm install; npm run seed; npm run dev   # :3000
-cd web;    Copy-Item .env.example .env; npm install; npm run dev                 # :5173
+Not one route, service or query knows that it is in a browser. The other people are invented accounts that sign in through
+the same door and answer with lines from a list. Everything disappears when the tab closes. It downloads about 17 MB
+before compression.
+
+## Run it
+
+With Docker, against a real PostgreSQL:
+
+```bash
+docker compose up --build --detach
+docker compose run --rm seed        # optional: 2,500 invented accounts
 ```
 
-El seed genera 2,500 cuentas, 40 foros, 3,500 hilos, 8,000 publicaciones y unos 30,000 comentarios.
-Todas las cuentas demo se marcan con `users.is_demo` y se borran con `npm run seed -- --force`.
+Open http://localhost:3000 and choose **Probar con la cuenta demo** (`demo` / `demo12345`).
 
-## Funcionalidades
+Without Docker, with the embedded database. On Windows, a double click on `iniciar.bat` does the same:
 
-- **Auth:** registro con verificación por email (código de 7 dígitos, HMAC, 15 min, 5 intentos, reenvío cada 60 s),
-  login por nickname o email, sesión en cookie httpOnly firmada, reset de contraseña.
-- **Foros:** comunidades con descripción, juego, idioma, continente y país; hilos con votos y orden
-  `hot`/`new`/`top`; comentarios anidados; chat en vivo por foro; listado global de hilos populares.
-- **Social:** feed "Para ti" y "Amigos" con scroll infinito, likes, comentarios, menciones `@nick`, stories de 24 h,
-  amigos, notificaciones en vivo y panel de exploración (foros en tendencia, jugando ahora, jugadores sugeridos).
-- **Chat:** DMs y grupos privados (máx. 20) con reacciones, imágenes, "escribiendo…" y no leídos.
-- **Steam:** vinculación OpenID y "jugando ahora".
-- **Moderación:** bloquear y reportar.
+```bash
+cd server && cp .env.example .env && npm install && npm run seed && npm run dev   # :3000
+cd web && cp .env.example .env && npm install && npm run dev                      # :5173
+```
 
-## Stack
+The seed writes 2,500 accounts, 40 forums, 3,500 threads, 8,000 posts and about 30,000 comments, all invented and marked
+with `users.is_demo`.
 
-- **Backend:** Node 24, TypeScript, Fastify 5, Socket.IO, PostgreSQL (`pg`) o PGlite embebido en local,
-  argon2id, Zod, helmet, rate-limit, Resend o SMTP, Cloudflare R2.
-- **Frontend:** React 19, Vite 8, Tailwind v4, Motion, lucide-react, Inter y Space Grotesk autoalojadas.
+## What it does
 
-## Arquitectura
+- **Accounts:** sign-up with a 7-digit code by email (HMAC, 15 minutes, 5 attempts), sessions in a signed `httpOnly`
+  cookie, password reset.
+- **Forums:** threads with votes, ordered by hot, new or top, nested comments, and a live chat for each forum.
+- **Social:** a feed for you and one of friends, likes, comments, mentions, 24-hour stories, live notifications.
+- **Chat:** direct messages and private groups of up to 20 people, with reactions, pictures, "typing…" and unread counts.
+- **Steam:** links an account with OpenID and shows what is being played.
+- **Moderation:** block and report.
 
-- `server/` y `web/` aislados. Backend en capas por módulo: `routes → service → repo`, SQL parametrizado sin ORM.
-- Interfaz `Db` única: PGlite en desarrollo y tests, PostgreSQL real cuando existe `DATABASE_URL`.
-- Interfaz `Storage`: disco local o R2 según variables de entorno.
-- En producción Fastify sirve el build del front y la API bajo `/api` en el mismo dominio, así la cookie de sesión
-  y el WebSocket funcionan sin CORS ni cookies de terceros.
-- Migraciones SQL versionadas en `server/src/db/migrations/`, aplicadas al arrancar.
+## How it is built
 
-## Seguridad
+- `server/`: Node, Fastify, Socket.IO. Each module goes `routes → service → repo`, with parameterised SQL and no ORM.
+- `web/`: React, Vite, Tailwind.
+- One `Db` interface: PGlite for development and tests, PostgreSQL when there is a `DATABASE_URL`. The demo came almost
+  free from that decision.
+- One `Storage` interface: a local folder, or Cloudflare R2.
+- In production Fastify serves the web and the API from one domain, so the session cookie and the WebSocket need no CORS.
 
-Helmet (HSTS, nosniff, frame-options), rate limit global (300/min por IP) y estricto en auth (10/min), límite de
-mensajes por socket, cookies `httpOnly` + `SameSite=Lax` + `Secure` en producción, contraseñas con argon2id,
-códigos hasheados, CORS cerrado al dominio en producción.
-
-## Deploy gratuito
-
-1. **Base de datos:** crea un proyecto en [Neon](https://neon.com) y copia la connection string.
-2. **Imágenes (opcional):** crea un bucket en Cloudflare R2 con acceso público y un token S3.
-3. **Email:** Resend con dominio verificado, o Gmail SMTP con contraseña de aplicación
-   (`SMTP_URL=smtps://usuario%40gmail.com:APP_PASSWORD@smtp.gmail.com:465`).
-4. **Servicio:** en [Render](https://render.com) → New → Blueprint → este repo (`render.yaml`). Completa
-   `DATABASE_URL`, `WEB_ORIGIN=https://<app>.onrender.com` y `API_ORIGIN=https://<app>.onrender.com/api`.
-5. **Datos demo (opcional):** desde tu PC, `DATABASE_URL=... npm run seed --prefix server`.
-
-El plan gratis de Render se suspende tras 15 minutos sin tráfico y tarda alrededor de un minuto en despertar.
+**Security:** Helmet, a limit of 300 requests a minute for each address and 10 for sign-in, a message limit for each
+socket, argon2id, hashed codes, and cookies that are `Secure` and `SameSite=Lax` in production.
 
 ## Tests
 
-```powershell
-cd server; Copy-Item .env.example .env; npm run typecheck; npm test
+```bash
+npm test --prefix server
+npm run build:demo --prefix web
 ```
 
-CI en GitHub Actions: typecheck y tests del backend, build del front.
+CI checks types, runs the server tests, builds the web and the demo, and starts the Docker version against a real
+PostgreSQL to sign in to it.
 
-## Licencia
+## Publish it for free
+
+`render.yaml` describes the service for [Render](https://render.com), with a database from [Neon](https://neon.com). The
+steps are in the [Spanish README](README.es.md#deploy-gratuito). There is no public instance today: opening an 18+
+network to strangers needs moderation by a person.
+
+## License
 
 MIT
