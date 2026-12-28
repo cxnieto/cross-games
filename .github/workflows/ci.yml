@@ -37,6 +37,8 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run build
+      # The demo bundles the real server, so it needs the server's packages too.
+      - run: npm ci --prefix ../server
       - run: npm run build:demo
 
   docker:
