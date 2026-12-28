@@ -3,7 +3,7 @@ import { api, mediaUrl } from "../lib/api.ts";
 import { getSocket } from "../lib/socket.ts";
 import { type Message, type HistoryPage, REACTION_EMOJIS } from "../lib/chat.ts";
 import { useAuth } from "../auth/AuthContext.tsx";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Paperclip } from "lucide-react";
 import { Alert, Avatar } from "../components/ui.tsx";
 
 export function ChatView({
@@ -260,18 +260,19 @@ export function ChatView({
         {typing && <span className="text-xs text-[var(--color-muted)] italic">escribiendo…</span>}
       </div>
 
-      <form onSubmit={send} className="flex items-center gap-2 px-5 py-3 border-t border-[var(--color-border)] bg-[var(--color-surface)]">
+      <form onSubmit={send} className="flex items-center gap-2 px-3 sm:px-5 py-3 border-t border-[var(--color-border)] bg-[var(--color-surface)]">
         <button
           type="button"
           onClick={() => fileRef.current?.click()}
           className="text-xl text-[var(--color-muted)] hover:text-[var(--color-accent)]"
           title="Adjuntar imagen"
+          aria-label="Adjuntar imagen"
         >
-          📎
+          <Paperclip size={20} />
         </button>
         <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={uploadAttachment} />
         <input
-          className="flex-1 px-4 py-2 rounded-full bg-[var(--color-surface-2)] text-[var(--color-text)] outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
+          className="flex-1 min-w-0 px-4 py-2 rounded-full bg-[var(--color-surface-2)] text-[var(--color-text)] outline-none focus:ring-2 focus:ring-[var(--color-accent)]"
           value={body}
           onChange={(e) => { setBody(e.target.value); notifyTyping(); }}
           placeholder="Escribe un mensaje…"

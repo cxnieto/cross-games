@@ -39,10 +39,6 @@ export function Landing({ children }: { children: ReactNode }) {
               CROSS<span className="text-[var(--color-accent)]">·</span>GAMES
             </span>
           </div>
-          <span className="hidden sm:inline-flex items-center gap-2 text-sm text-[var(--color-muted)]">
-            <span className="w-2 h-2 rounded-full bg-[var(--color-green)] animate-pulse" />
-            {stats ? `${compact(stats.users)} jugadores registrados` : "Comunidad gamer"}
-          </span>
         </header>
 
         <main className="relative max-w-7xl mx-auto grid lg:grid-cols-[1.15fr_1fr] gap-12 px-6 pt-6 pb-16 items-center">
@@ -58,18 +54,19 @@ export function Landing({ children }: { children: ReactNode }) {
             <p className="mt-6 max-w-xl text-lg text-[var(--color-muted)]">
               Encuentra gente con tu rango, tu idioma y tu horario. Chatea, arma grupos y discute el meta en foros de tu región.
             </p>
-            <dl className="mt-10 grid grid-cols-3 max-w-lg gap-4">
+            <dl className="mt-10 grid grid-cols-3 max-w-lg gap-2 sm:gap-4">
               {[
                 ["Jugadores", stats?.users],
                 ["Hilos", stats?.threads],
                 ["Comentarios", stats?.comments],
               ].map(([label, value]) => (
-                <div key={label as string} className="p-4 rounded-2xl bg-[var(--color-surface)]/70 border border-[var(--color-border)] backdrop-blur">
+                <div key={label as string} className="min-w-0 p-3 sm:p-4 rounded-2xl bg-[var(--color-surface)]/70 border border-[var(--color-border)] backdrop-blur">
                   <dt className="text-xs text-[var(--color-muted)]">{label}</dt>
-                  <dd className="mt-1 font-display text-2xl font-bold">{value === undefined ? "—" : compact(value as number)}</dd>
+                  <dd className="mt-1 font-display text-lg sm:text-2xl font-bold whitespace-nowrap">{value === undefined ? "—" : compact(value as number)}</dd>
                 </div>
               ))}
             </dl>
+            <p className="mt-3 text-sm text-[var(--color-muted)]">Demo: los jugadores y los mensajes son inventados.</p>
           </motion.div>
 
           <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.1 }}>

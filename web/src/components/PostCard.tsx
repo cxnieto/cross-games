@@ -211,7 +211,7 @@ export function PostCard({
               value={text}
               onChange={(e) => setText(e.target.value)}
             />
-            <button type="submit" disabled={!text.trim()} className="px-4 rounded-full text-sm font-semibold bg-[var(--color-accent)] text-white disabled:opacity-40">
+            <button type="submit" disabled={!text.trim()} className="px-4 rounded-full text-sm font-semibold bg-[var(--color-accent-fill)] text-white disabled:opacity-40">
               Enviar
             </button>
           </form>

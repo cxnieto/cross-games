@@ -47,7 +47,7 @@ export function Stories() {
       <button onClick={() => fileRef.current?.click()} className="flex flex-col items-center gap-1 shrink-0 w-[72px]">
         <div className="relative w-16 h-16 rounded-full p-[3px] border-2 border-dashed border-[var(--color-border-strong)]">
           <Avatar url={myGroup?.author.avatar_url ?? myAvatar} name={user?.nickname ?? "?"} size="lg" />
-          <span className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-[var(--color-accent)] text-white flex items-center justify-center ring-2 ring-[var(--color-bg)]"><Plus size={14} strokeWidth={3} /></span>
+          <span className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-[var(--color-accent-fill)] text-white flex items-center justify-center ring-2 ring-[var(--color-bg)]"><Plus size={14} strokeWidth={3} /></span>
         </div>
         <span className="text-xs text-[var(--color-muted)] truncate w-full text-center">Tu story</span>
       </button>

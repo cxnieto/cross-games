@@ -40,7 +40,7 @@ const readHash = (): Section => {
 function Badge({ n }: { n: number }) {
   if (n <= 0) return null;
   return (
-    <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--color-accent)] text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-[var(--color-surface)]">
+    <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--color-accent-fill)] text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-[var(--color-surface)]">
       {n > 99 ? "99+" : n}
     </span>
   );

@@ -94,7 +94,7 @@ export function ChatList({
             </div>
             <span className="flex-1 truncate text-[var(--color-text)]">{g.name}</span>
             {unread[g.id] > 0 && (
-              <span className="min-w-5 h-5 px-1 rounded-full bg-[var(--color-accent-strong)] text-white text-xs font-bold flex items-center justify-center">
+              <span className="min-w-5 h-5 px-1 rounded-full bg-[var(--color-accent-fill)] text-white text-xs font-bold flex items-center justify-center">
                 {unread[g.id]}
               </span>
             )}

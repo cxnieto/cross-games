@@ -34,7 +34,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANTS = {
-  primary: "bg-[var(--color-accent)] text-white hover:bg-[var(--color-accent-strong)] shadow-[0_8px_24px_-10px_rgb(255_85_85/0.8)]",
+  primary: "bg-[var(--color-accent-fill)] text-white hover:bg-[var(--color-accent-strong)] shadow-[0_8px_24px_-10px_rgb(255_85_85/0.8)]",
   soft: "bg-[var(--color-surface-2)] text-[var(--color-text)] hover:bg-[var(--color-surface-3)] border border-[var(--color-border)]",
   ghost: "text-[var(--color-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-2)]",
 };
@@ -144,7 +144,7 @@ export function Flag({ code, className = "" }: { code: string | null | undefined
 
 export function Chip({ children, active = false, onClick }: { children: ReactNode; active?: boolean; onClick?: () => void }) {
   const cls = active
-    ? "bg-[var(--color-accent)] text-white border-transparent"
+    ? "bg-[var(--color-accent-fill)] text-white border-transparent"
     : "bg-[var(--color-surface-2)] text-[var(--color-muted)] border-[var(--color-border)] hover:text-[var(--color-text)]";
   const Tag = onClick ? "button" : "span";
   return (
