@@ -21,7 +21,7 @@ services:
       WEB_ORIGIN: http://localhost:3000
       API_ORIGIN: http://localhost:3000/api
       # Only for this machine. Use long random values anywhere else.
-      CODE_SECRET: ${CODE_SECRET:-local-only-code-secret}
+      CODE_SECRET: ${CODE_SECRET:-local-only-code-secret-32-characters-ok}
       SESSION_SECRET: ${SESSION_SECRET:-local-only-session-secret-32-characters}
     volumes: [uploads:/app/server/uploads]
 
@@ -34,8 +34,8 @@ services:
       db: { condition: service_healthy }
     environment:
       DATABASE_URL: postgres://cross:cross@db:5432/cross
-      CODE_SECRET: x
-      SESSION_SECRET: x
+      CODE_SECRET: not-used-by-the-seed-but-32-characters
+      SESSION_SECRET: not-used-by-the-seed-but-32-characters
 
 volumes:
   db:

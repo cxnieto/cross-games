@@ -10,16 +10,19 @@ let server: Server | undefined;
 
 export class Server {
   rooms = new Map<string, Set<Ears>>();
+  servers = new WeakMap<Ears, Ears>();
   before: Fn[] = [];
   greet: Fn = () => {};
   constructor() { server = this; }
   use(f: Fn) { this.before.push(f); }
   on(_: "connection", f: Fn) { this.greet = f; }
   to(room: string) { return { emit: (e: string, x: unknown) => { for (const ears of this.rooms.get(room) ?? []) queueMicrotask(() => ears.tell(e, copy(x))); } }; }
+  in(room: string) { return { disconnectSockets: () => { for (const ears of [...(this.rooms.get(room) ?? [])]) this.servers.get(ears)?.tell("disconnect"); } }; }
   async close() {}
 
   async welcome(cookie: string, client: Ears): Promise<Ears> {
     const ears = new Ears();
+    this.servers.set(client, ears);
     const socket = {
       data: {}, handshake: { headers: { cookie } }, on: (e: string, f: Fn) => ears.add(e, f),
       emit: (e: string, x: unknown) => queueMicrotask(() => client.tell(e, copy(x))),

@@ -9,6 +9,7 @@ export function createSessionService(deps: {
   authRepo: AuthRepo;
   sessionRepo: SessionRepo;
   now?: () => Date;
+  onEnd?: (sessionId: string) => void;
 }) {
   const { authRepo, sessionRepo } = deps;
   const now = deps.now ?? (() => new Date());
@@ -41,6 +42,7 @@ export function createSessionService(deps: {
 
     async logout(sessionId: string): Promise<void> {
       await sessionRepo.deleteSession(sessionId);
+      deps.onEnd?.(sessionId);
     },
 
     async me(sessionId: string): Promise<SessionUser> {

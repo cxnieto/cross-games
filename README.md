@@ -77,12 +77,15 @@ with `users.is_demo`.
 - In production Fastify serves the web and the API from one domain, so the session cookie and the WebSocket need no CORS.
 
 **Security:** Helmet, a limit of 300 requests a minute for each address and 10 for sign-in, a message limit for each
-socket, argon2id, hashed codes, and cookies that are `Secure` and `SameSite=Lax` in production.
+socket, argon2id, hashed codes, and cookies that are `Secure` and `SameSite=Lax` in production. Signing out or changing
+the password also closes the live connections of that session. The address behind the limits is taken from the last
+`TRUST_PROXY` hops, because the rest of `X-Forwarded-For` is written by the visitor. In production the server does not
+start with short secrets or with the ones in the example.
 
 ## Tests
 
 ```bash
-npm test --prefix server
+npm ci --prefix server && npm test --prefix server
 npm run build:demo --prefix web
 ```
 

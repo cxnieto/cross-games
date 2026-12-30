@@ -18,3 +18,11 @@ test("loadEnv parsea y castea PORT a número", () => {
 test("loadEnv falla si falta CODE_SECRET", () => {
   assert.throws(() => loadEnv({ PORT: "3000" } as Record<string, string>));
 });
+
+test("en producción no arranca con secretos cortos ni con los del ejemplo", () => {
+  const strong = "k".repeat(44);
+  const production = { NODE_ENV: "production", CODE_SECRET: strong, SESSION_SECRET: strong };
+  assert.equal(loadEnv(production).NODE_ENV, "production");
+  assert.throws(() => loadEnv({ ...production, CODE_SECRET: "short" }), /CODE_SECRET/);
+  assert.throws(() => loadEnv({ ...production, SESSION_SECRET: "dev-only-change-me-too-min-32-chars-recommended" }), /SESSION/);
+});

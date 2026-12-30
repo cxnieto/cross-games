@@ -68,13 +68,14 @@ declare module "fastify" {
 declare module "socket.io" {
   interface SocketData {
     user?: SessionUser;
+    sessionId?: string;
   }
 }
 
 export async function buildApp(opts: { db: Db }): Promise<FastifyInstance> {
   const app = Fastify({
     logger: env.NODE_ENV === "test" ? false : { level: env.NODE_ENV === "production" ? "info" : "warn" },
-    trustProxy: true,
+    trustProxy: (_address, hop) => hop < env.TRUST_PROXY,
   });
 
   await app.register(helmet, {
@@ -136,8 +137,17 @@ export async function buildApp(opts: { db: Db }): Promise<FastifyInstance> {
   const feedRepo = createFeedRepo(opts.db);
   const notificationsRepo = createNotificationsRepo(opts.db);
   const authService = createAuthService({ repo: authRepo });
-  const sessionService = createSessionService({ authRepo, sessionRepo });
-  const passwordService = createPasswordService({ authRepo, sessionRepo });
+  // Un socket abierto no vuelve a mirar la sesión: hay que cerrarlo cuando la sesión termina.
+  const sessionService = createSessionService({
+    authRepo,
+    sessionRepo,
+    onEnd: (sessionId) => io.in(`session:${sessionId}`).disconnectSockets(),
+  });
+  const passwordService = createPasswordService({
+    authRepo,
+    sessionRepo,
+    onReset: (userId) => io.in(`user:${userId}`).disconnectSockets(),
+  });
   const profileService = createProfileService({ repo: profileRepo, storage });
 
   const io = new IOServer(app.server, {
@@ -155,6 +165,7 @@ export async function buildApp(opts: { db: Db }): Promise<FastifyInstance> {
           const unsigned = app.unsignCookie(raw);
           if (unsigned.valid && unsigned.value) {
             socket.data.user = await sessionService.me(unsigned.value);
+            socket.data.sessionId = unsigned.value;
           }
         }
       }
@@ -220,6 +231,7 @@ export async function buildApp(opts: { db: Db }): Promise<FastifyInstance> {
     // Usuario autenticado: room privada para notificaciones dirigidas.
     if (user) {
       socket.join(`user:${user.id}`);
+      socket.join(`session:${socket.data.sessionId}`);
 
       // Presencia: avisar a los amigos al conectar; enviar snapshot al recién llegado.
       const wentOnline = presence.connect(user.id);
@@ -237,6 +249,7 @@ export async function buildApp(opts: { db: Db }): Promise<FastifyInstance> {
     // Lectura pública de foros: cualquiera (incluso anónimo) se une a la room del foro.
     socket.on("forum:join", async (payload: { conversationId?: string }) => {
       try {
+        if (!allow()) return;
         const conversationId = String(payload?.conversationId ?? "");
         if ((await chatService.getConversationType(conversationId)) === "forum") {
           socket.join(`conversation:${conversationId}`);
@@ -288,7 +301,7 @@ export async function buildApp(opts: { db: Db }): Promise<FastifyInstance> {
     });
 
     socket.on("typing", async (payload: { conversationId?: string }) => {
-      if (!user) return;
+      if (!user || !allow()) return;
       try {
         const conversationId = String(payload?.conversationId ?? "");
         if (!(await chatService.isMemberOf(conversationId, user.id))) return;

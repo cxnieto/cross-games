@@ -13,6 +13,8 @@ try {
 
 const schema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
+  // Cuántos proxies propios hay delante. El resto de X-Forwarded-For lo escribe el visitante.
+  TRUST_PROXY: z.coerce.number().int().min(0).default(0),
   WEB_ORIGIN: z.url().default("http://localhost:5173"),
   DATABASE_PATH: z.string().min(1).default("./.pgdata"),
   DATABASE_URL: z.string().default(""),
@@ -37,7 +39,14 @@ const schema = z.object({
 export type Env = z.infer<typeof schema>;
 
 export function loadEnv(source: Record<string, string | undefined> = process.env): Env {
-  return schema.parse(source);
+  const env = schema.parse(source);
+  if (env.NODE_ENV === "production") {
+    const weak = (["CODE_SECRET", "SESSION_SECRET"] as const).filter(
+      (name) => env[name].length < 32 || env[name].startsWith("dev-only")
+    );
+    if (weak.length) throw new Error(`${weak.join(" y ")}: en producción hacen falta 32 caracteres al azar o más`);
+  }
+  return env;
 }
 
 export const env = loadEnv();

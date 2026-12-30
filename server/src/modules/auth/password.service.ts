@@ -7,11 +7,13 @@ import { AppError } from "../../lib/errors.ts";
 
 const PURPOSE = "password_reset";
 const MAX_ATTEMPTS = 5;
+const RESEND_COOLDOWN_MS = 60_000;
 
 export function createPasswordService(deps: {
   authRepo: AuthRepo;
   sessionRepo: SessionRepo;
   now?: () => Date;
+  onReset?: (userId: string) => void;
 }) {
   const { authRepo, sessionRepo } = deps;
   const now = deps.now ?? (() => new Date());
@@ -21,6 +23,8 @@ export function createPasswordService(deps: {
     async forgotPassword(email: string): Promise<void> {
       const user = await authRepo.findUserByEmail(email);
       if (!user) return;
+      const active = await authRepo.findActiveCode(user.id, PURPOSE);
+      if (active?.created_at && now().getTime() - new Date(active.created_at).getTime() < RESEND_COOLDOWN_MS) return;
       await authRepo.invalidateActiveCodes(user.id, PURPOSE);
       const code = generateCode();
       await authRepo.insertCode({
@@ -57,6 +61,7 @@ export function createPasswordService(deps: {
       await authRepo.consumeCode(active.id);
       await authRepo.updatePasswordHash(user.id, await hashPassword(input.newPassword));
       await sessionRepo.deleteUserSessions(user.id);
+      deps.onReset?.(user.id);
       return { reset: true };
     },
   };

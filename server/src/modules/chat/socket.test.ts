@@ -112,3 +112,35 @@ test("foro: lectura pública en vivo y posteo de usuario autenticado", async () 
   poster.close();
   await app.close();
 });
+
+test("al cerrar la sesión se corta su socket y no el de otra sesión", async () => {
+  const db = new PGlite();
+  await runMigrations(db);
+  const repo = createAuthRepo(db);
+  const app = await buildApp({ db });
+  const first = await makeUser(app, repo, createAuthService({ repo }), "alice");
+  const login = await app.inject({ method: "POST", url: "/auth/login", payload: { identifier: "alice", password: "S3cret!1" } });
+  const second = `sid=${login.cookies.find((c) => c.name === "sid")!.value}`;
+
+  await app.listen({ port: 0, host: "127.0.0.1" });
+  const url = `http://127.0.0.1:${(app.server.address() as AddressInfo).port}`;
+  const [a, b] = [first, second].map((cookie) => ioc(url, { extraHeaders: { cookie }, transports: ["websocket"], reconnection: false }));
+  await Promise.all([once(a!, "connect"), once(b!, "connect")]);
+
+  const cut = once(a!, "disconnect");
+  await app.inject({ method: "POST", url: "/auth/logout", headers: { cookie: first } });
+  await cut;
+  assert.equal(b!.connected, true);
+  b!.close();
+  await app.close();
+});
+
+test("escribir otra dirección en X-Forwarded-For no evita el límite", async () => {
+  const db = new PGlite();
+  await runMigrations(db);
+  const app = await buildApp({ db });
+  app.get("/ip", async (req) => req.ip);
+  const res = await app.inject({ url: "/ip", headers: { "x-forwarded-for": "203.0.113.9" } });
+  assert.equal(res.body, "127.0.0.1");
+  await app.close();
+});

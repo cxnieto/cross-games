@@ -9,6 +9,9 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      # The client is the third from the end: Cloudflare and two proxies of Render add themselves to the list.
+      - key: TRUST_PROXY
+        value: "3"
       - key: NODE_VERSION
         value: "24"
       - key: WEB_DIST
